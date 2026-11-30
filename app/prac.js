@@ -540,23 +540,31 @@
   }
 
   /* ════════ 老師：全班練習狀況（預覽模式選人畫面） ════════ */
-  var allData = null;
+  var allData = null, tKind = 'q';   /* 11/30 老師：練題目、背注釋分開看（後台 gr-27 回 qx／nx；舊後台只有合計） */
   function teacher(el, cls) {
     if (!el) return;
     el.innerHTML = '<div class="sec"><h2>練習狀況</h2><span>' + esc(cls) + '</span></div><div class="cd"><div class="empty"><i class="ti ti-loader"></i>讀取中</div></div>';
     function draw() {
       if (!allData) return;
       if (!allData.ok) { el.innerHTML = '<div class="sec"><h2>練習狀況</h2></div><div class="cd"><div class="empty">讀不到練習資料：' + esc(allData.error || '') + '（後台要更新到 gr-15）</div></div>'; return; }
-      var st = allData.students.filter(function (s) { return s.cls === cls; }), it = allData.items.filter(function (x) { return x.cls === cls; }).slice(0, 10);
-      var act = st.filter(function (s) { return s.ses; }).length;
-      el.innerHTML = '<div class="sec"><h2>練習狀況</h2><span>' + esc(cls) + '・' + act + ' / ' + st.length + ' 人練過</span></div>' +
-        '<div class="cd tp"><table><thead><tr><th>座號</th><th>姓名</th><th>待修</th><th>已修</th><th>輪數</th><th>答對率</th><th>最後練習</th></tr></thead><tbody>' + st.map(function (s) {
-          return '<tr class="' + (s.ses ? '' : 'dim') + '"><td>' + s.seat + '</td><td>' + esc(s.name) + '</td><td class="' + (s.open ? 'r' : '') + '">' + (s.open || '') + '</td><td>' + (s.fixed || '') + '</td><td>' + (s.ses || '') + '</td><td>' + (s.q ? Math.round(s.right / s.q * 100) + '%' : '') + '</td><td>' + (s.last ? S.md(s.last.slice(0, 10)).replace(/（.）/, '') : '') + '</td></tr>';
+      var split = allData.students.length ? !!allData.students[0].qx : true, kd = split ? tKind : '', kn = kd === 'n' ? '背注釋' : '練題目';
+      function pk(s) { return kd ? (s[kd + 'x'] || {}) : s; }
+      var st = allData.students.filter(function (s) { return s.cls === cls; }),
+          it = allData.items.filter(function (x) { return x.cls === cls && (!kd || (x.k || (x.id.charAt(0) === 'n' ? 'n' : 'q')) === kd); }).slice(0, 10);
+      var act = st.filter(function (s) { return pk(s).ses; }).length;
+      el.innerHTML = '<div class="sec"><h2>練習狀況</h2><span>' + esc(cls) + '・' + (kd ? kn + ' ' : '') + act + ' / ' + st.length + ' 人練過</span></div>' +
+        (split ? '<div class="dr-chips seg"><a class="dr-chip' + (kd === 'q' ? ' on' : '') + '" data-tk="q">練題目</a><a class="dr-chip' + (kd === 'n' ? ' on' : '') + '" data-tk="n">背注釋</a></div>'
+               : '<p class="note">目前是練題目＋背注釋合計（後台更新到 gr-27 就會分開）。</p>') +
+        '<div class="cd tp"><table><thead><tr><th>座號</th><th>姓名</th><th>待修</th><th>已修</th><th>輪數</th><th>答對率</th><th>最後練習</th></tr></thead><tbody>' + st.map(function (s0) {
+          var s = pk(s0);
+          return '<tr class="' + (s.ses ? '' : 'dim') + '"><td>' + s0.seat + '</td><td>' + esc(s0.name) + '</td><td class="' + (s.open ? 'r' : '') + '">' + (s.open || '') + '</td><td>' + (s.fixed || '') + '</td><td>' + (s.ses || '') + '</td><td>' + (s.q ? Math.round(s.right / s.q * 100) + '%' : '') + '</td><td>' + (s.last ? S.md(s.last.slice(0, 10)).replace(/（.）/, '') : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' +
-        '<div class="sec"><h2>這班錯最多</h2><span>待修人數／曾錯人數</span></div><div class="cd">' + (it.length ? it.map(function (x) {
+        '<div class="sec"><h2>這班錯最多' + (kd ? '・' + kn : '') + '</h2><span>待修人數／曾錯人數</span></div><div class="cd">' + (it.length ? it.map(function (x) {
           return '<div class="it"><div class="ic r"><b>' + x.open + '</b></div><div class="tx"><b>' + esc(qName(x.id)) + '</b><span>' + esc(qText(x.id)) + '</span></div><span class="pill n">曾錯 ' + x.ever + ' 人</span></div>';
-        }).join('') : '<div class="empty"><i class="ti ti-mood-smile"></i>這班還沒有錯題紀錄</div>') + '</div>' +
-        '<p class="note">待修＝錯過、還沒連續答對 ' + allData.pass + ' 次。老師也可以到成績試算表「練習場次」分頁看每一輪的紀錄。</p>';
+        }).join('') : '<div class="empty"><i class="ti ti-mood-smile"></i>這班還沒有' + (kd === 'n' ? '注釋' : '') + '錯題紀錄</div>') + '</div>' +
+        '<p class="note">' + (kd === 'n' ? '背注釋＝考注釋的刷題模式、注釋訂正（背書模式不算）。' : kd === 'q' ? '練題目＝快速刷題、練點速度、修復舊傷。' : '') +
+        '待修＝錯過、還沒連續答對 ' + allData.pass + ' 次。老師也可以到成績試算表「練習場次」分頁看每一輪的紀錄。</p>';
+      el.querySelectorAll('[data-tk]').forEach(function (b) { b.onclick = function () { tKind = b.getAttribute('data-tk'); draw(); }; });
     }
     if (allData) return need(draw);
     fetch(S.api(), { method: 'POST', body: JSON.stringify({ action: 'meDrillAll', t: S.token() }), redirect: 'follow' }).then(function (r) { return r.json(); })
