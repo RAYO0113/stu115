@@ -470,24 +470,36 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) url = 'https://accounts.google.com/AccountChooser?Email=' + encodeURIComponent(id + DOM) + '&continue=' + encodeURIComponent(url);
     location.href = url;
   };
-  $('logout').onclick = function () { app.dialog.confirm('登出後要重新用學校帳號登入，確定嗎？', '登出', function () { lsSet(TK, ''); ssSet(PV, ''); showLogin(''); }); };
+  $('logout').onclick = function () { app.dialog.confirm('登出後要重新用學校帳號登入，確定嗎？', '登出', function () { lsSet(TK, ''); ssSet(PV, ''); mcDrop(); D = null; showLogin(''); }); };
   $('darkbtn').onclick = function () { app.setDarkMode(!document.documentElement.classList.contains('dark')); };
 
   /* ── 讀資料 ── */
   var D = null;
+  /* 12/3 老師「連線要 0.2 秒」：後台（Apps Script）每次要 1～2 秒 → 打開時先用這支手機存的上一次資料（stuapp_me_cache_v1，只有本人的）立刻畫出來，
+     後台回來再換成最新的。老師預覽不存；登出、登入過期就刪掉；超過 7 天的不用。 */
+  var MC = 'stuapp_me_cache_v1', fromCache = false;
+  function mcDrop() { lsSet(MC, ''); }
   function load(done) {
     var t = lsGet(TK); if (!t) { showLogin(''); return; }
     var req = { action: 'meGet', t: t }, pv = ssGet(PV);
     if (pv) { var a = pv.split('|'); req.cls = a[0]; req.seat = +a[1]; }
+    if (!pv && !D) {
+      var c = null; try { c = JSON.parse(lsGet(MC) || 'null'); } catch (e) {}
+      if (c && c.t === t && c.d && c.d.me && Date.now() - c.at < 7 * 864e5) {
+        D = c.d; fromCache = true;
+        try { render(); $('login').classList.add('out'); $('loading').classList.add('out'); } catch (e) { D = null; fromCache = false; }
+      }
+    }
     fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
       if (done) done();
-      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); showLogin('登入已過期，請重新登入'); } else app.toast.create({ text: '讀取失敗：' + (d.error || ''), closeTimeout: 4000 }).open(); return; }
-      D = d; render(); missPop();
+      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); showLogin('登入已過期，請重新登入'); } else app.toast.create({ text: '讀取失敗：' + (d.error || ''), closeTimeout: 4000 }).open(); return; }
+      D = d; fromCache = false; render(); missPop();
+      if (!pv && !d.teacher && d.me && !d.me.preview) { try { localStorage.setItem(MC, JSON.stringify({ t: t, at: Date.now(), d: d })); } catch (e) { mcDrop(); } }
       $('login').classList.add('out'); $('loading').classList.add('out');
     }).catch(function () {
       if (done) done();
       $('loading').classList.add('out');
-      app.toast.create({ text: '連不上，請檢查網路後下拉重新整理', closeTimeout: 4000 }).open();
+      app.toast.create({ text: fromCache ? '連不上，目前顯示的是上次的資料；下拉可重新整理' : '連不上，請檢查網路後下拉重新整理', closeTimeout: 4000 }).open();
     });
   }
   app.on('ptrRefresh', function (el) { load(function () { app.ptr.done(el); }); });
@@ -534,7 +546,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     app.preloader.show();
     fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
       app.preloader.hide();
-      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); showLogin('登入已過期，請重新登入'); } else app.dialog.alert(d.error || '送出失敗', '補考申請'); return; }
+      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); showLogin('登入已過期，請重新登入'); } else app.dialog.alert(d.error || '送出失敗', '補考申請'); return; }
       ['items', 'mk', 'mkRq', 'mkOpen', 'mkElig', 'sem', 'nx'].forEach(function (k) { if (k in d) D[k] = d[k]; });
       render();
       app.toast.create({ text: msg, closeTimeout: 3000 }).open();
