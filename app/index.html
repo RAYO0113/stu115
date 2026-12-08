@@ -583,7 +583,28 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
       buttons: [{ text: '我知道了', bold: true, onClick: function () { if (!me.preview) lsSet('stuapp_notepop_v1', key); } }]
     }).open();
   }
+  /* 12/8 老師（後台 gr-28）：二段（L4～L6）補交倒數，每天跳一次，只給還有二段沒交的；D.lk2＝鎖住時間（12/11（五）23:00），過了就不跳。
+     說法同上課投影彈窗：放學前交給小老師，23:00 鎖住，沒交的一律 0 分 */
+  function dl2Pop() {
+    if (!D || D.teacher || !D.me || !D.lk2 || Date.now() >= D.lk2) return false;
+    var me = D.me, list = (D.items || []).filter(function (it) { return it.sg === 2 && (it.st === 'missing' || it.st === 'leave'); });
+    if (!list.length) return false;
+    var key = 'dl2|' + D.today;
+    if (!me.preview && lsGet('stuapp_dl2pop_v1') === key) return false;
+    var end = new Date(D.lk2 + 8 * 3600e3 - 3600e3).toISOString().slice(0, 10), n = Math.round((Date.parse(end) - Date.parse(D.today)) / 864e5);
+    var h = '<div class="mp-g" style="text-align:center;font-size:17px">二段補交' + (n > 0 ? '倒數 <b style="color:var(--red);font-size:28px">' + n + '</b> 天' : '<b style="color:var(--red)">最後一天</b>') +
+      '<br><b class="mp-when" style="margin:4px 0">' + md(end) + ' 放學前</b>交給小老師<br><span style="color:var(--red)">' + md(end) + ' 23:00 鎖住，沒交的一律 0 分</span></div>' +
+      '<div class="mp-g"><div class="mp-t">你還沒交的</div>' + list.map(function (it) {
+        return '<div class="mp-i"><span class="pill ' + (it.st === 'leave' ? 'b">請假待補' : 'r">未交') + '</span><span class="mp-n">' + esc(it.title || tname(it.type)) + '</span></div>';
+      }).join('') + '</div>';
+    app.dialog.create({
+      title: '⏰ 二段補交倒數', content: '<div class="mp">' + h + '</div>', cssClass: 'mp-dlg',
+      buttons: [{ text: '我知道了', bold: true, onClick: function () { if (!me.preview) lsSet('stuapp_dl2pop_v1', key); } }]
+    }).open();
+    return true;
+  }
   function missPop() {
+    if (dl2Pop()) return;   /* 12/8：倒數彈窗優先，一次只跳一個 */
     notePop();
     if (!MP_EACH) return;
     if (!D || D.teacher || !D.me) return;
@@ -655,7 +676,8 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 
   function itemRow(it, td, mode) {
     var ic, pill, sub = tname(it.type) + (it.due ? '・期限 ' + md(it.due) : '');
-    if (it.st === 'missing') { ic = '<div class="ic r"><i class="ti ti-alert-triangle"></i></div>'; pill = it.pen ? '<span class="pill r">逾期 ' + it.days + ' 天 −' + it.pen + '</span>' : '<span class="pill r">未交' + (it.days ? ' ' + it.days + ' 天' : '') + '</span>'; }
+    if (it.st === 'zero') { ic = '<div class="ic r"><i class="ti ti-lock"></i></div>'; pill = '<span class="pill r">未繳交 0 分</span>'; sub = tname(it.type) + '・' + (it.sg === 2 ? '二' : '一') + '段成績已鎖住'; }   /* 12/8 老師（後台 gr-28）：一段、二段鎖住，沒交＝未繳交 0 分 */
+    else if (it.st === 'missing') { ic = '<div class="ic r"><i class="ti ti-alert-triangle"></i></div>'; pill = it.pen ? '<span class="pill r">逾期 ' + it.days + ' 天 −' + it.pen + '</span>' : '<span class="pill r">未交' + (it.days ? ' ' + it.days + ' 天' : '') + '</span>'; }
     else if (it.st === 'leave') { ic = '<div class="ic g"><i class="ti ti-calendar-pause"></i></div>'; pill = '<span class="pill g">' + (it.leave.k === '考' ? '待補考' : it.leave.k === '交' ? '待補交' : '請假') + '</span>'; sub = tname(it.type) + '・' + md(it.leave.d) + ' 請假' + (it.days && it.pen ? '，已扣 ' + it.pen : ''); }
     else if (it.st === 'late') { ic = '<div class="ic"><i class="ti ti-clock"></i></div>'; pill = '<span class="pill n">遲交 ' + it.days + ' 天' + (it.pen ? ' −' + it.pen : '') + '</span>'; }
     else if (it.st === 'sub') { ic = '<div class="ic g"><i class="ti ti-circle-check"></i></div>'; pill = '<span class="pill g">已交・待登分</span>'; sub = tname(it.type) + '・' + md(it.sub) + ' 交' + (it.days ? '（遲交 ' + it.days + ' 天' + (it.pen ? ' −' + it.pen : '') + '）' : ''); }   /* 後台 gr-12：有繳交日、老師還沒登分 */
@@ -800,7 +822,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 
   function renderMe(td) {
     var items = D.items, scored = items.filter(function (it) { return it.final != null || (it.ess === null && /^[一二三]段$/.test(it.type) && it.raw != null); });   /* 段考作文還沒登也先列出選擇分數 */
-    var miss = items.filter(function (it) { return it.st === 'missing' || it.st === 'leave'; }), late = items.filter(function (it) { return it.st === 'late'; }),
+    var miss = items.filter(function (it) { return it.st === 'missing' || it.st === 'leave' || it.st === 'zero'; }), late = items.filter(function (it) { return it.st === 'late'; }),   /* 12/8：鎖住的 0 分也列 */
       wait = items.filter(function (it) { return it.st === 'sub'; });
     $('stats').innerHTML = '<div class="stat fade"><div class="k">已登記成績</div><div class="v ok">' + scored.length + '<small> 次</small></div></div>' +
       '<div class="stat fade"><div class="k">缺交、待補</div><div class="v' + (miss.length ? '' : ' ok') + '">' + miss.length + '<small> 件</small></div></div>';
@@ -840,7 +862,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     }).join('');
     el.innerHTML = '<div class="sem fade' + (mask ? ' mask' : '') + '"><div class="hd" id="sem-hd"><span class="k">目前學期總成績' + (s.tentative ? '<em>配分暫定</em>' : '') + '</span>' +
       '<b>' + (mask ? '＊＊' : s.total == null ? '—' : (Math.round(s.total * 10) / 10).toString()) + '<small>' + (mask ? '點一下顯示' : '點一下遮住') + '</small></b></div>' +
-      (s.zeroN ? '<a class="zb" id="sem-zero"><i class="ti ti-alert-triangle"></i>有 ' + s.zeroN + ' 件缺交以 0 分計算，補交後會重新計算<i class="ti ti-chevron-right"></i></a>' : '') +   /* 10/22 老師：缺交算 0，提醒去補；不估算補交後的分數 */
+      (s.zeroN ? '<a class="zb" id="sem-zero"><i class="ti ti-alert-triangle"></i>有 ' + s.zeroN + ' 件缺交以 0 分計算' + ((D.items || []).some(function (it) { return it.st === 'zero'; }) ? '（一段、二段已鎖住的不能再補）' : '，補交後會重新計算') + '<i class="ti ti-chevron-right"></i></a>' : '') +   /* 12/8 */   /* 10/22 老師：缺交算 0，提醒去補；不估算補交後的分數 */
       '<div class="rows">' + rows + '</div>' +
       (mask ? '' : '<div class="tip">依目前已登記的成績和配分換算，還沒考的段考、作文待登的段考、沒有成績的項目先不算' + (s.zeroN ? '（過期沒交的以 0 分計算）' : '') + '，之後會變動。' + (s.tentative ? '這班配分老師還在確認，可能會調整。' : '') + '以老師登記為準。</div>') + '</div>';
     $('sem-hd').onclick = function () { lsSet(SEMHIDE, mask ? '' : '1'); renderSem(); };
