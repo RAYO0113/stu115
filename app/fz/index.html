@@ -91,7 +91,6 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
 <div class="wrap" id="main"><div class="card"><p class="mute">讀取中……</p></div></div>
 <div id="toast"></div>
 <div id="sheet"><div class="bd"><button class="x" id="shx">關閉</button><div id="shc"></div></div></div>
-<script src="lessons.js?v=20261211"></script>
 <script>
 (function () {
   'use strict';
@@ -197,7 +196,6 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
   }
 
   /* ── 首頁：四堂課，每堂一張卡：課程頁＋測驗狀態 ── */
-  function lessonOf(no) { return (window.FZ_LESSONS || []).filter(function (l) { return l.no === no; })[0]; }
   function quizState(q) {
     var s = G.teacher ? { st: 'teacher' } : (G.mine[q.id] || { st: 'none' }), open = G.state.q[q.id].open, pub = G.state.q[q.id].pub;
     if (G.teacher) return { pill: (open ? '<span class="pill g">開放中</span>' : '<span class="pill">未開放</span>') + (pub ? '<span class="pill b">已公布</span>' : ''), btn: '<button class="btn" data-qz="' + q.id + '">預覽（含答案）</button>' };
@@ -219,9 +217,9 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
     if (G.teacher) h += '<div class="card"><h2>老師管理</h2><p class="s mute">開放課程頁與測驗、公布答案、看成績、退回重考。</p><button class="btn" id="adm">打開管理</button></div>';
     h += progress();
     G.quizzes.forEach(function (q) {
-      var L = lessonOf(q.no), pg = G.teacher || G.state.pages.indexOf(q.no) >= 0, qs = quizState(q);
-      h += '<div class="card les"><div class="hd"><span class="no">第 ' + q.no + ' 堂</span><h3>' + esc(L ? L.sub : '') + '</h3></div>' +
-        '<div class="s mute">' + esc(L ? L.title : '') + '</div>' +
+      var pg = G.teacher || G.state.pages.indexOf(q.no) >= 0, qs = quizState(q);
+      h += '<div class="card les"><div class="hd"><span class="no">第 ' + q.no + ' 堂</span><h3>' + esc(q.sub || '') + '</h3></div>' +
+        '<div class="s mute">' + esc(q.ltitle || '') + '</div>' +
         '<div class="ln"><span>課程頁 ' + (pg ? '' : '<span class="pill">上完課才開放</span>') + '</span>' + (pg ? '<button class="btn gray" data-ls="' + q.no + '">打開</button>' : '') + '</div>' +
         '<div class="ln"><span>' + esc(q.title) + '<br>' + qs.pill + '</span></div><div>' + qs.btn + '</div></div>';
     });
@@ -249,9 +247,24 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
   }
 
   /* ── 課程頁 ── */
+  /* 課程內容在後台（老師開放那一堂才給），讀過的記在這次開啟的記憶體裡 */
+  var LS = {};
   function lessonPage(no) {
-    var L = lessonOf(no); if (!L) return;
     go('lesson'); setTop('第 ' + no + ' 堂', true);
+    if (LS[no]) return lessonShow(LS[no]);
+    $('main').innerHTML = '<div class="card"><p class="mute">課程內容載入中……</p></div>';
+    api({ action: 'fzLesson', no: no }).then(function (d) {
+      if (view !== 'lesson') return;
+      if (!d.ok) { if (d.auth === false) return showLogin('登入過期了，請再登入一次'); $('main').innerHTML = '<div class="card"><p>' + esc(d.error || '讀不到課程內容') + '</p><button class="btn gray" id="bk">回首頁</button></div>'; $('bk').onclick = function () { go('home'); }; return; }
+      LS[no] = d.lesson; lessonShow(d.lesson);
+    }, function () {
+      if (view !== 'lesson') return;
+      $('main').innerHTML = '<div class="card"><p>連不上網路，課程內容沒有載到。</p><button class="btn" id="rt">再試一次</button></div>';
+      $('rt').onclick = function () { lessonPage(no); };
+    });
+  }
+  function lessonShow(L) {
+    var no = L.no;
     var h = '<div class="card"><h2>' + esc(L.sub) + '</h2><div>' + esc(L.title) + '</div></div>';
     L.items.forEach(function (it, i) {
       if (it.k === 'text') h += '<div class="card">' + (it.badge ? '<span class="badge">' + esc(it.badge) + '</span>' : '') + '<h3>' + it.t + '</h3><div class="yuan"><p>' + it.body + '</p></div>' + (it.src ? '<div class="src">' + esc(it.src) + '</div>' : '') + '</div>';
