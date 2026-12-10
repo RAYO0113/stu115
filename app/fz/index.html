@@ -394,6 +394,15 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
   $('shx').onclick = function () { $('sheet').classList.remove('on'); };
   $('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
 
+  /* 題型（Gemini 12/10 建議「錯題診斷」）：從題幹判斷，不另外標 */
+  function kindOf(x) {
+    if (/^①/.test(x.help || '')) return '①②研判';
+    if (/有人認為/.test(x.title)) return '有據還是腦補';
+    if (/「　」內的字|意義相同|意思最接近|用法與此相同/.test(x.title)) return '字詞意義';
+    if (/敘述觀點|敘述者|身分|線索/.test(x.title)) return '敘述視角與伏筆';
+    if (/寫法|結構|標題|用意|作用/.test(x.title)) return '寫法與結構';
+    return '文意理解與推論';
+  }
   /* ── 公布後：看自己的作答與詳解（原題序） ── */
   function review(qid) {
     api({ action: 'fzReview', q: qid }).then(function (d) {
@@ -410,6 +419,12 @@ input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line
             '<div class="exp">' + esc(x.exp) + '</div></div>';
         });
       });
+      if (d.mine) {   /* 題型戰績放最上面 */
+        var K = {}, j = 0;
+        d.quiz.groups.forEach(function (g) { g.qs.forEach(function (x) { var kk = kindOf(x); K[kk] = K[kk] || [0, 0]; K[kk][1]++; if (my.charAt(j) === 'ABCD'.charAt(x.ans)) K[kk][0]++; j++; }); });
+        var kh = '<div class="card"><h3>題型戰績</h3>' + Object.keys(K).map(function (kk) { var p = Math.round(K[kk][0] / K[kk][1] * 100); return '<div class="grow"><span class="lb" style="width:110px">' + kk + '</span><span class="tr"><span class="fi" style="width:' + p + '%;background:' + (p < 50 ? 'var(--red)' : 'var(--gold)') + '"></span></span><span class="v">' + K[kk][0] + '／' + K[kk][1] + '</span></div>'; }).join('') + '<p class="s mute" style="margin:4px 0 0">紅色的題型，下次讀文章時特別留意。</p></div>';
+        h = h.replace('<div class="rv">', kh + '<div class="rv">');
+      }
       $('main').innerHTML = h + '</div>';
       [].forEach.call(document.querySelectorAll('.tog'), function (b) { b.onclick = function () { var p = b.parentNode; p.classList.toggle('fold'); b.textContent = p.classList.contains('fold') ? '展開全文 ▾' : '收起 ▴'; }; });
     });
