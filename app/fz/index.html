@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>拔尖班國文</title>
+<style>
+/* 拔尖班（扶助課程）課程頁＋線上測驗　2026-12-11
+   登入沿用學霸網（同網域 localStorage stuapp_t_v1 通行證）。題目、答案只在後台（gr-29 fz.gs）。手機優先（375×812）。 */
+:root{--bg:#f6efe6;--card:#fffaf2;--ink:#2e2118;--mute:#8f7563;--red:#a82a2a;--gold:#b8862f;--line:#e4d5c1;--green:#2f7d55;--blue:#2b5d8a;--sel:#f3dfb0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px calc(96px + env(safe-area-inset-bottom))}
+header.top{position:sticky;top:0;z-index:20;background:#2a1d10;color:#f3dfb0;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header.top b{font-size:18px;letter-spacing:1px}
+header.top .who{margin-left:auto;font-size:13px;opacity:.85;text-align:right;line-height:1.3}
+header.top button.back{background:none;border:0;color:#f3dfb0;font-size:22px;padding:0 6px 0 0;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 2px rgba(60,40,20,.06)}
+.card h2{margin:0 0 6px;font-size:19px;color:var(--red)}
+.card h3{margin:0 0 4px;font-size:17px}
+.mute{color:var(--mute)}.s{font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:24px;padding:12px;margin:8px 0 0;background:#2a1d10;color:#f3dfb0;font-weight:700;letter-spacing:1px;text-align:center;text-decoration:none}
+.btn.red{background:var(--red);color:#fff}.btn.gray{background:#d9cbb8;color:var(--ink)}.btn.green{background:var(--green);color:#fff}
+.btn:disabled{opacity:.45}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.pill{display:inline-block;font-size:13px;padding:1px 10px;border-radius:12px;background:#eadfce;color:var(--ink);margin-right:6px;white-space:nowrap}
+.pill.g{background:#d8ecdf;color:var(--green)}.pill.r{background:#f6d9d6;color:var(--red)}.pill.y{background:#f6e7c4;color:#7a5410}.pill.b{background:#d9e6f2;color:var(--blue)}
+.les .hd{display:flex;align-items:baseline;gap:8px}.les .hd .no{font-weight:700;color:var(--gold);white-space:nowrap}
+.les .ln{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.les .ln .btn{width:auto;margin:0;padding:6px 16px;font-size:15px}
+.notice{background:#fff3d6;border:1px solid #ecd398;border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
+.notice.r{background:#fbe5e2;border-color:#e9b5ae}
+/* 課程頁 */
+.yuan{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:19px;line-height:2}
+.yuan p{margin:0 0 .5em}
+.badge{float:right;font-size:12px;background:var(--gold);color:#fff;border-radius:10px;padding:0 8px;margin-left:6px}
+.src{text-align:right;font-size:14px;color:var(--mute);margin-top:4px}
+ul.li{margin:4px 0 0;padding-left:1.2em}ul.li li{margin:2px 0}
+.qa .a{margin-top:8px;padding:8px 12px;border-radius:10px;background:#f1e7d6;display:none}
+.qa.open .a{display:block}.qa .tap{margin-top:8px;font-size:14px;color:var(--blue)}.qa.open .tap{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two>div{background:#f4eadb;border-radius:10px;padding:8px 10px;font-size:15px}
+.two b.h{display:block;color:var(--red)}
+.concl{margin-top:8px;text-align:center;font-weight:700}
+/* 測驗 */
+.bar{position:sticky;top:46px;z-index:15;background:var(--bg);padding:8px 0 6px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.timer{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;padding:6px 12px;border-radius:10px;background:#2a1d10;color:#f3dfb0}
+.timer.warn{background:var(--red);color:#fff;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.75}}
+.prog{flex:1;font-size:14px;color:var(--mute)}
+.away{font-size:12px;color:var(--red)}
+.passage{position:relative}
+.passage .yuan{font-size:17px;line-height:1.95;max-height:none}
+.passage.fold .yuan{max-height:7.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+.passage .tog{font-size:14px;color:var(--blue);background:none;border:0;padding:4px 0 0}
+.q .stem{font-weight:700}.q .num{color:var(--gold);margin-right:4px}
+.q .help{white-space:pre-line;background:#f4eadb;border-radius:8px;padding:6px 10px;margin-top:6px;font-size:15px}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px;line-height:1.6;min-height:48px}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--mute);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.opt.on{border-color:var(--red);background:#fff1ec}.opt.on .k{background:var(--red);border-color:var(--red);color:#fff}
+.opt:disabled{opacity:.7}
+.wm{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.05;font-size:22px;font-weight:700;color:#000;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;gap:60px 40px;padding:80px 20px;transform:rotate(-18deg)}
+.qz{position:relative;z-index:2}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(246,239,230,.96);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+.foot .in{max-width:640px;margin:0 auto}
+.rv .opt.ok{border-color:var(--green);background:#eaf6ee}.rv .opt.ok .k{background:var(--green);border-color:var(--green);color:#fff}
+.rv .opt.bad{border-color:var(--red);background:#fdeceb}
+.rv .exp{margin-top:8px;font-size:15px;background:#f4eadb;border-radius:10px;padding:8px 12px}
+.code{font:13px/1.5 ui-monospace,Consolas,monospace;background:#fff;border:1px dashed var(--mute);border-radius:8px;padding:8px;word-break:break-all;user-select:all}
+.grow{display:flex;align-items:center;gap:8px;margin:4px 0}.grow .lb{width:72px;font-size:14px}.grow .tr{flex:1;height:14px;background:#eadfce;border-radius:7px;overflow:hidden}.grow .fi{height:100%;background:var(--gold)}.grow .v{width:52px;text-align:right;font-size:14px}
+/* 老師 */
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th{white-space:nowrap}table.t th,table.t td{border-bottom:1px solid var(--line);padding:4px 4px;text-align:left}
+table.t td.n{text-align:right}
+.tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tg button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;font-size:14px}
+.tg button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.tg button.pub.on{background:var(--blue);border-color:var(--blue)}
+.mini{border:1px solid var(--line);background:#fff;border-radius:12px;padding:2px 10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2a1d10;color:#f3dfb0;padding:8px 16px;border-radius:18px;font-size:15px;z-index:50;display:none;max-width:88vw;text-align:center}
+input.acct{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.hidden{display:none!important}
+.see{background:none;border:0;color:var(--blue);font-size:14px;padding:6px 0 0}
+#sheet{position:fixed;inset:0;z-index:40;background:rgba(30,20,10,.45);display:none}
+#sheet.on{display:block}
+#sheet .bd{position:absolute;left:0;right:0;bottom:0;max-height:78vh;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding:14px 16px calc(70px + env(safe-area-inset-bottom))}
+#sheet .x{position:sticky;top:0;float:right;background:#2a1d10;color:#f3dfb0;border:0;border-radius:16px;padding:4px 14px}
+</style>
+</head>
+<body>
+<header class="top"><button class="back hidden" id="back" aria-label="回首頁">‹</button><b id="ttl">拔尖班國文</b><div class="who" id="who"></div></header>
+<div class="wrap" id="main"><div class="card"><p class="mute">讀取中……</p></div></div>
+<div id="toast"></div>
+<div id="sheet"><div class="bd"><button class="x" id="shx">關閉</button><div id="shc"></div></div></div>
+<script src="lessons.js?v=20261211"></script>
+<script>
+(function () {
+  'use strict';
+  /* 學霸網同一組後台（gr-29 起有 fz 動作）；本機測試走 scripts/成績系統/me_dev_server.js */
+  var CFG = {
+    api: 'https://script.google.com/macros/s/AKfycbxfJoT1iS5tIzXtShetthjspMQ-yUwgUkiPfWc2nBEDNwYgs49u87eKvAJo5x73k7K1/exec',
+    auth: 'https://script.google.com/a/macros/mail2.ccvs.kh.edu.tw/s/AKfycbyW9KydiQ5kg8Mo7-JpBEHZVmmVg5Sgcor7nBO12lWU7zSBVQtle8bwEsdIK3VO2KsG/exec'
+  };
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (LOCAL) CFG.api = CFG.auth = location.origin + '/exec';
+  var TK = 'stuapp_t_v1', AC = 'stuapp_acct_v1', DOM = '@mail2.ccvs.kh.edu.tw';
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nl(t) { return esc(t).replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>'); }
+  function toast(t, ms) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { e.style.display = 'none'; }, ms || 2600); }
+  function hm(ms) { var d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function mmss(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  var UA = navigator.userAgent || '';
+  var DEV = (/iPhone|iPad/.test(UA) ? 'iOS' : /Android/.test(UA) ? 'Android' : /Mac/.test(UA) ? 'Mac' : /Windows/.test(UA) ? 'Windows' : '其他') + (/Line\//i.test(UA) ? '+LINE' : '');
+
+  /* ── 從 LINE、FB、IG 打開：Google 會擋登入 → LINE 加參數自動改用手機瀏覽器，其他跳提醒（Gemini 12/10 提醒） ── */
+  var INAPP = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(UA);
+  if (/Line\//i.test(UA) && !/openExternalBrowser=1/.test(location.search)) {
+    location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'openExternalBrowser=1' + location.hash);
+    return;
+  }
+
+  /* ── 通行證：#t= 收下就從網址列清掉（跟學霸網同一張） ── */
+  var hm0 = /[#&]t=([\w.-]+)/.exec(location.hash);
+  if (hm0) { lsSet(TK, hm0[1]); history.replaceState(null, '', location.pathname + location.search); }
+
+  /* ── 呼叫後台：連不上、後台忙（鎖等太久）自動重試，間隔加亂數，避免 40 人同一秒擠進去 ── */
+  function api(req, tries) {
+    req.t = lsGet(TK);
+    tries = tries == null ? 3 : tries;
+    return fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok && /lock|鎖|timed out|逾時|Service invoked|too many/i.test(d.error || '') && tries > 0) return wait(1200 + Math.random() * 2800).then(function () { return api(req, tries - 1); });
+      if (!d.ok && d.auth === false) { lsSet(TK, ''); }
+      return d;
+    }, function (e) {
+      if (tries > 0) return wait(1500 + Math.random() * 3000).then(function () { return api(req, tries - 1); });
+      throw e;
+    });
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var G = null;          // fzGet 回來的資料
+  var skew = 0;          // 後台時間 − 手機時間（手機時間被調過也不影響倒數）
+  function now() { return Date.now() + skew; }
+
+  /* ── 畫面切換：首頁／課程頁／測驗／詳解／老師 ── */
+  var view = 'home', timerH = 0;
+  function setTop(title, back) { $('ttl').textContent = title; $('back').classList.toggle('hidden', !back); }
+  $('back').onclick = function () { if (view === 'quiz' && Q && !Q.done) { if (!confirm('還沒交卷。離開後計時不會停，可以再回來接著寫。要先回首頁嗎？')) return; } go('home'); };
+  window.addEventListener('popstate', function () { if (view !== 'home') { go('home', true); } });
+  function go(v, fromPop) {
+    if (v !== 'quiz') { clearInterval(timerH); stopAway(); }
+    view = v;
+    if (v === 'home') { if (!fromPop && history.state) history.back(); return load(); }
+    if (!fromPop) history.pushState({ v: v }, '');
+    window.scrollTo(0, 0);
+  }
+
+  function showLogin(msg) {
+    setTop('拔尖班國文', false); $('who').textContent = '';
+    var inapp = INAPP ? '<div class="notice r"><b>你現在是在 App 裡面開的網頁</b>，Google 不讓這裡登入。請按右上角「⋯」→「用瀏覽器開啟」（Safari 或 Chrome）。</div>' : '';
+    $('main').innerHTML = inapp + '<div class="card"><h2>用學校帳號登入</h2>' + (msg ? '<p style="color:var(--red)">' + esc(msg) + '</p>' : '') +
+      '<p class="s mute">跟學霸網同一個帳號：學號@mail2.ccvs.kh.edu.tw。學霸網登入過的，這裡會自動登入。</p>' +
+      '<input class="acct" id="acct" inputmode="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="學號（例：d1006）">' +
+      '<button class="btn red" id="gbtn">用學校帳號登入</button>' +
+      '<p class="s mute">忘記密碼：先找導師或資訊組重設，今天先跟老師說，老師可以讓你晚點補考。</p></div>';
+    $('acct').value = lsGet(AC);
+    $('gbtn').onclick = function () {
+      var id = $('acct').value.trim().toLowerCase().replace(/\s+/g, ''); if (id.indexOf('@') >= 0) id = id.split('@')[0];
+      if (!id) { toast('請先打學號'); return; }
+      lsSet(AC, id);
+      var url = CFG.auth + '?page=auth&ret=' + encodeURIComponent(location.origin + location.pathname);
+      if (!LOCAL) url = 'https://accounts.google.com/AccountChooser?Email=' + encodeURIComponent(id + DOM) + '&continue=' + encodeURIComponent(url);
+      location.href = url;
+    };
+  }
+
+  function load() {
+    setTop('拔尖班國文', false);
+    if (!lsGet(TK)) return showLogin('');
+    var t0 = Date.now();
+    return api({ action: 'fzGet' }).then(function (d) {
+      if (!d.ok) { if (d.auth === false) return showLogin('登入過期了，請再登入一次'); $('main').innerHTML = '<div class="card"><p>讀不到資料：' + esc(d.error) + '</p><button class="btn" onclick="location.reload()">重新整理</button></div>'; return; }
+      skew = d.now - Math.round((t0 + Date.now()) / 2);
+      G = d;
+      $('who').innerHTML = d.teacher ? '老師' : esc(d.me.cls) + ' ' + d.me.seat + ' 號<br>' + esc(d.me.name || '');
+      if (view === 'home') {
+        /* 考到一半重新整理、手機當掉重開：直接回到考卷（Gemini 12/10：學生以為歸零會慌） */
+        var doing = !d.teacher && d.quizzes.filter(function (q) { var s = d.mine[q.id]; return s && s.st === 'doing'; })[0];
+        if (doing && !load.resumed) { load.resumed = 1; toast('你有一份還沒交，接著作答'); return startQuiz(doing.id); }
+        home();
+      }
+    }, function () {
+      $('main').innerHTML = '<div class="card"><p>連不上網路。請確認有網路後再試。</p><button class="btn" onclick="location.reload()">重新整理</button></div>';
+    });
+  }
+
+  /* ── 首頁：四堂課，每堂一張卡：課程頁＋測驗狀態 ── */
+  function lessonOf(no) { return (window.FZ_LESSONS || []).filter(function (l) { return l.no === no; })[0]; }
+  function quizState(q) {
+    var s = G.teacher ? { st: 'teacher' } : (G.mine[q.id] || { st: 'none' }), open = G.state.q[q.id].open, pub = G.state.q[q.id].pub;
+    if (G.teacher) return { pill: (open ? '<span class="pill g">開放中</span>' : '<span class="pill">未開放</span>') + (pub ? '<span class="pill b">已公布</span>' : ''), btn: '<button class="btn" data-qz="' + q.id + '">預覽（含答案）</button>' };
+    if (s.st === 'done') {
+      var p = '<span class="pill g">已交 ' + hm(s.submit) + '</span>' + (s.late ? '<span class="pill r">逾時</span>' : '');
+      if (pub) return { pill: p + '<span class="pill b">' + s.score + ' 分</span>', btn: '<button class="btn green" data-rv="' + q.id + '">看詳解</button>' };
+      return { pill: p, btn: '<span class="s mute">四組都考完，老師公布後才看得到分數和詳解</span>' };
+    }
+    if (s.st === 'doing') {
+      var left = s.end - now();
+      return { pill: '<span class="pill y">作答中，' + (left > 0 ? '還剩 ' + mmss(left) : '時間到了，請馬上交卷') + '</span>', btn: '<button class="btn red" data-qz="' + q.id + '">繼續作答</button>' };
+    }
+    if (open) return { pill: '<span class="pill y">可以開始</span>', btn: '<button class="btn red" data-qz="' + q.id + '">開始測驗</button>' };
+    return { pill: '<span class="pill">還沒開放</span>', btn: '<span class="s mute">老師上課時會開放</span>' };
+  }
+  function home() {
+    var h = '';
+    if (INAPP) h += '<div class="notice r">你現在是在 App 裡開的網頁，<b>考試請改用 Safari 或 Chrome 開</b>，才不會登入失敗、作答不見。</div>';
+    if (G.teacher) h += '<div class="card"><h2>老師管理</h2><p class="s mute">開放課程頁與測驗、公布答案、看成績、退回重考。</p><button class="btn" id="adm">打開管理</button></div>';
+    h += progress();
+    G.quizzes.forEach(function (q) {
+      var L = lessonOf(q.no), pg = G.teacher || G.state.pages.indexOf(q.no) >= 0, qs = quizState(q);
+      h += '<div class="card les"><div class="hd"><span class="no">第 ' + q.no + ' 堂</span><h3>' + esc(L ? L.sub : '') + '</h3></div>' +
+        '<div class="s mute">' + esc(L ? L.title : '') + '</div>' +
+        '<div class="ln"><span>課程頁 ' + (pg ? '' : '<span class="pill">上完課才開放</span>') + '</span>' + (pg ? '<button class="btn gray" data-ls="' + q.no + '">打開</button>' : '') + '</div>' +
+        '<div class="ln"><span>' + esc(q.title) + '<br>' + qs.pill + '</span></div><div>' + qs.btn + '</div></div>';
+    });
+    h += '<p class="s mute" style="text-align:center">登入跟學霸網同一個帳號・<a href="../">回學霸網</a></p>';
+    $('main').innerHTML = h;
+    bind();
+    clearInterval(timerH);
+    if (!G.teacher && G.quizzes.some(function (q) { return (G.mine[q.id] || {}).st === 'doing'; })) timerH = setInterval(function () { if (view === 'home') home(); }, 15000);
+  }
+  function bind() {
+    [].forEach.call(document.querySelectorAll('[data-ls]'), function (b) { b.onclick = function () { lessonPage(+b.getAttribute('data-ls')); }; });
+    [].forEach.call(document.querySelectorAll('[data-qz]'), function (b) { b.onclick = function () { quizIntro(b.getAttribute('data-qz')); }; });
+    [].forEach.call(document.querySelectorAll('[data-rv]'), function (b) { b.onclick = function () { review(b.getAttribute('data-rv')); }; });
+    if ($('adm')) $('adm').onclick = admin;
+  }
+  /* 前測 → 後測（兩份都公布才顯示） */
+  function progress() {
+    if (G.teacher) return '';
+    var a = G.mine.q1 || {}, b = G.mine.q4 || {};
+    if (a.score == null && b.score == null) return '';
+    var row = function (lb, v) { return '<div class="grow"><span class="lb">' + lb + '</span><span class="tr"><span class="fi" style="width:' + (v == null ? 0 : v) + '%"></span></span><span class="v">' + (v == null ? '—' : v + ' 分') + '</span></div>'; };
+    var d = a.score != null && b.score != null ? b.score - a.score : null;
+    return '<div class="card"><h2>我的進步</h2>' + row('前測', a.score) + row('後測', b.score) +
+      (d != null ? '<p class="s" style="margin:6px 0 0">' + (d > 0 ? '進步 <b>' + d + '</b> 分！' : d === 0 ? '跟前測一樣，看看詳解哪裡還能再抓穩。' : '比前測少 ' + (-d) + ' 分，去看詳解找出卡住的題型。') + '</p>' : '') + '</div>';
+  }
+
+  /* ── 課程頁 ── */
+  function lessonPage(no) {
+    var L = lessonOf(no); if (!L) return;
+    go('lesson'); setTop('第 ' + no + ' 堂', true);
+    var h = '<div class="card"><h2>' + esc(L.sub) + '</h2><div>' + esc(L.title) + '</div></div>';
+    L.items.forEach(function (it, i) {
+      if (it.k === 'text') h += '<div class="card">' + (it.badge ? '<span class="badge">' + esc(it.badge) + '</span>' : '') + '<h3>' + it.t + '</h3><div class="yuan"><p>' + it.body + '</p></div>' + (it.src ? '<div class="src">' + esc(it.src) + '</div>' : '') + '</div>';
+      else if (it.k === 'list') h += '<div class="card"><h3>' + it.t + '</h3><ul class="li">' + it.li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>';
+      else if (it.k === 'qa') h += '<div class="card qa" data-i="' + i + '"><h3>' + it.t + '</h3><div>' + it.q + '</div><div class="tap">先自己想，再點這裡看答案 ›</div><div class="a">' + it.a + '</div></div>';
+      else if (it.k === 'two') h += '<div class="card"><h3>' + it.t + '</h3><div class="two"><div><b class="h">' + it.l[0] + '</b>' + it.l[1] + '</div><div><b class="h">' + it.r[0] + '</b>' + it.r[1] + '</div></div>' + (it.c ? '<div class="concl">' + it.c + '</div>' : '') + '</div>';
+      else if (it.k === 'task') h += '<div class="card"><h3>✎ ' + it.t + '</h3><div>' + it.q + '</div>' + (it.tip ? '<p class="s mute">' + it.tip + '</p>' : '') + '</div>';
+    });
+    $('main').innerHTML = h;
+    [].forEach.call(document.querySelectorAll('.qa'), function (c) { c.onclick = function () { c.classList.add('open'); }; });
+  }
+
+  /* ── 測驗 ── */
+  var Q = null;   // { id, quiz, start, limit, ans:[畫面順序], done }
+  function akey(qid) { return 'fz_ans_v1|' + qid + '|' + (G.me ? G.me.cls + '|' + G.me.seat : 'T'); }
+  function quizIntro(qid) {
+    var q = G.quizzes.filter(function (x) { return x.id === qid; })[0], s = G.mine && G.mine[qid] || {};
+    if (s.st === 'doing' || G.teacher) return startQuiz(qid);
+    go('intro'); setTop(q.title, true);
+    $('main').innerHTML = '<div class="card"><h2>' + esc(q.title) + '</h2><ul class="li">' +
+      '<li><b>10 題、12 分鐘</b>。按「開始」才開始計時，時間以學校後台為準。</li>' +
+      '<li>每人只能交<b>一次</b>。</li>' +
+      '<li>每個人的<b>題目順序、選項順序都不一樣</b>，問別人「第幾題選什麼」沒有用。</li>' +
+      '<li>考試中<b>切到別的 App 或分頁，系統會記錄次數和秒數</b>，交卷時一起給老師。</li>' +
+      '<li>不小心關掉、沒電：重新打開這一頁，按「繼續作答」，<b>答過的還在、時間照算</b>。</li>' +
+      '<li>時間到會<b>自動交卷</b>。</li></ul>' +
+      (INAPP ? '<div class="notice r">請先改用 Safari 或 Chrome 開這一頁再考。</div>' : '') +
+      '<button class="btn red" id="go">我準備好了，開始</button></div>';
+    $('go').onclick = function () { this.disabled = true; this.textContent = '領取題目中……'; startQuiz(qid); };
+  }
+  function startQuiz(qid) {
+    var t0 = Date.now();
+    api({ action: 'fzStart', q: qid, dev: DEV }).then(function (d) {
+      if (!d.ok) {
+        if (d.auth === false) return showLogin('登入過期了，請再登入一次（答過的會保留）');
+        toast(d.error || '沒辦法開始', 4000); return go('home');
+      }
+      skew = d.now - Math.round((t0 + Date.now()) / 2);
+      var saved = null; try { saved = JSON.parse(lsGet(akey(qid)) || 'null'); } catch (e) {}
+      var n = d.quiz.groups.reduce(function (a, g) { return a + g.qs.length; }, 0);
+      Q = { id: qid, quiz: d.quiz, start: d.start, limit: d.limit, teacher: !!d.teacher, n: n, ans: [], done: false, away: { n: 0, s: 0 } };
+      if (saved && saved.start === d.start && saved.ans && saved.ans.length === n) { Q.ans = saved.ans; Q.away = saved.away || Q.away; if (Q.ans.some(Boolean)) toast('已接回剛剛的作答'); }
+      for (var i = 0; i < n; i++) if (!Q.ans[i]) Q.ans[i] = '';
+      if (view !== 'quiz') go('quiz');
+      renderQuiz();
+    }, function () { toast('連不上網路，請確認網路後再按一次', 4000); go('home'); });
+  }
+  function saveLocal() { if (Q && !Q.teacher) lsSet(akey(Q.id), JSON.stringify({ start: Q.start, ans: Q.ans, away: Q.away, at: Date.now() })); }
+  function renderQuiz() {
+    var q = Q.quiz, k = 0;
+    setTop(G.quizzes.filter(function (x) { return x.id === Q.id; })[0].title, true);
+    var wm = G.me ? (G.me.cls + ' ' + G.me.seat + '號') : '老師預覽';
+    var h = '<div class="wm">' + new Array(40).join('<span>' + esc(wm) + '</span>') + '</div><div class="qz">';
+    h += '<div class="bar"><span class="timer" id="tm">--:--</span><span class="prog" id="pg"></span><span class="away" id="aw"></span></div>';
+    if (Q.teacher) h += '<div class="notice">老師預覽：綠框是正確答案（原題序）；學生看到的順序每人不同。不能交卷。</div>';
+    q.groups.forEach(function (g, gi) {
+      h += '<div class="card passage fold" id="ps' + gi + '"><h3>' + esc(g.head) + '</h3><div class="yuan"><p>' + nl(g.text) + '</p></div><button class="tog" data-ps="' + gi + '">展開全文 ▾</button></div>';
+      g.qs.forEach(function (x) {
+        var i = k++;
+        h += '<div class="card q" id="q' + i + '" data-g="' + gi + '"><div class="stem"><span class="num">' + (i + 1) + '.</span>' + esc(x.title) + '</div>' + (x.help ? '<div class="help">' + esc(x.help) + '</div>' : '') +
+          x.opts.map(function (o, j) { var L = 'ABCD'.charAt(j); return '<button class="opt' + (Q.ans[i] === L ? ' on' : '') + (Q.teacher && x.ans === j ? ' on' : '') + '" data-q="' + i + '" data-o="' + L + '"><span class="k">' + L + '</span><span>' + esc(o) + '</span></button>'; }).join('') +
+          (Q.teacher && x.exp ? '<div class="s mute" style="margin-top:6px">詳解：' + esc(x.exp) + '</div>' : '') +
+          '<button class="see" data-see="' + gi + '">📖 看文章</button></div>';
+      });
+    });
+    h += '</div><div class="foot"><div class="in"><button class="btn red" id="sub"' + (Q.teacher ? ' disabled' : '') + '>交卷</button></div></div>';
+    $('main').innerHTML = h;
+    [].forEach.call(document.querySelectorAll('.tog'), function (b) { b.onclick = function () { var p = $('ps' + b.getAttribute('data-ps')); p.classList.toggle('fold'); b.textContent = p.classList.contains('fold') ? '展開全文 ▾' : '收起 ▴'; }; });
+    if (!Q.teacher) [].forEach.call(document.querySelectorAll('.opt'), function (b) {
+      b.onclick = function () {
+        if (Q.done) return;
+        var i = +b.getAttribute('data-q'), L = b.getAttribute('data-o');
+        Q.ans[i] = Q.ans[i] === L ? '' : L;   // 再按一次＝取消
+        [].forEach.call(document.querySelectorAll('.opt[data-q="' + i + '"]'), function (x) { x.classList.toggle('on', x.getAttribute('data-o') === Q.ans[i]); });
+        saveLocal(); tick();
+      };
+    });
+    $('sub').onclick = function () { askSubmit(false); };
+    [].forEach.call(document.querySelectorAll('[data-see]'), function (b) { b.onclick = function () { var g = Q.quiz.groups[+b.getAttribute('data-see')]; $('shc').innerHTML = '<h3>' + esc(g.head) + '</h3><div class="yuan"><p>' + nl(g.text) + '</p></div>'; $('sheet').classList.add('on'); $('sheet').querySelector('.bd').scrollTop = 0; }; });
+    clearInterval(timerH); timerH = setInterval(tick, 500); tick();
+    if (!Q.teacher) startAway();
+  }
+  function tick() {
+    if (!Q || view !== 'quiz') return;
+    var left = Q.start + Q.limit - now(), tm = $('tm'); if (!tm) return;
+    var done = Q.ans.filter(Boolean).length;
+    tm.textContent = Q.teacher ? '預覽' : mmss(left);
+    tm.classList.toggle('warn', !Q.teacher && left <= 60000);
+    $('pg').textContent = '已答 ' + done + '／' + Q.n;
+    $('aw').textContent = Q.away.n ? '離開畫面 ' + Q.away.n + ' 次' : '';
+    if (!Q.teacher && left <= 0 && !Q.done && !Q.sending) { Q.auto = true; submit(); }
+  }
+  /* 切到別的 App／分頁：記次數與秒數（Gemini 12/10 建議；開考前已告知） */
+  var awayAt = 0;
+  function onVis() {
+    if (!Q || Q.done || Q.teacher) return;
+    if (document.hidden) { awayAt = Date.now(); Q.away.n++; saveLocal(); }
+    else if (awayAt) { Q.away.s += (Date.now() - awayAt) / 1000; awayAt = 0; saveLocal(); tick(); }
+  }
+  function startAway() { document.addEventListener('visibilitychange', onVis); }
+  function stopAway() { document.removeEventListener('visibilitychange', onVis); }
+  function askSubmit() {
+    var miss = []; Q.ans.forEach(function (a, i) { if (!a) miss.push(i + 1); });
+    var msg = miss.length ? '還有 ' + miss.length + ' 題沒答（第 ' + miss.join('、') + ' 題）。確定要交卷嗎？' : '10 題都答了。確定交卷？交了就不能改。';
+    if (confirm(msg)) submit();
+    else if (miss.length) { var e = $('q' + (miss[0] - 1)); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  }
+  function submit() {
+    if (Q.sending || Q.done) return;
+    Q.sending = true; saveLocal();
+    var b = $('sub'); if (b) { b.disabled = true; b.textContent = '傳送中，請不要關掉……'; }
+    [].forEach.call(document.querySelectorAll('.opt'), function (x) { x.disabled = true; });
+    if (awayAt) { Q.away.s += (Date.now() - awayAt) / 1000; awayAt = 0; }
+    var delay = Q.auto ? Math.random() * 6000 : 0;   // 時間到全班同一秒自動交：錯開 0～6 秒（後台寬限 30 秒）
+    wait(delay).then(function () {
+      return api({ action: 'fzSubmit', q: Q.id, ans: Q.ans.map(function (a) { return a || '-'; }).join(''), start: Q.start, dev: DEV, away: Q.away }, 5);
+    }).then(function (d) {
+      Q.sending = false;
+      if (!d.ok) {
+        if (d.auth === false) { Q.done = false; return showLogin('登入過期了，請再登入一次，回來按「繼續作答」→「交卷」（答案還在這支手機）'); }
+        return failBox(d.error || '交卷沒有成功');
+      }
+      Q.done = true; lsSet(akey(Q.id), ''); clearInterval(timerH); stopAway();
+      if (G.mine) G.mine[Q.id] = { st: 'done', submit: d.submit || now(), late: d.late };
+      $('main').innerHTML = '<div class="card" style="text-align:center"><div style="font-size:44px;color:var(--green)">✔</div><h2 style="color:var(--green)">已交卷</h2>' +
+        '<p>' + esc(G.me.cls + ' ' + G.me.seat + ' 號') + '<br>交卷時間 ' + hm(d.submit || now()) + (d.late ? '<br><span style="color:var(--red)">比時限晚 ' + d.late + ' 秒，老師會看到</span>' : '') + '</p>' +
+        '<p class="s mute">分數和詳解等四組都考完、老師公布後才看得到。<br>可以把這個畫面截圖當收據。</p><button class="btn" id="hm">回首頁</button></div>';
+      $('hm').onclick = function () { go('home'); };
+    }, function () { Q.sending = false; failBox('連不上網路'); });
+  }
+  function failBox(why) {
+    var code = Q.id + '｜' + G.me.cls + G.me.seat + '｜' + Q.ans.map(function (a) { return a || '-'; }).join('') + '｜' + hm(now());
+    var el = document.createElement('div');
+    el.className = 'notice r';
+    el.innerHTML = '<b>' + esc(why) + '。</b>你的作答已經存在這支手機，<b>不要關掉、不要清除</b>。網路好了按下面「重新送出」。<br>一直送不出去：把這段作答碼給老師看。<div class="code">' + esc(code) + '</div>';
+    var main = $('main'); main.insertBefore(el, main.firstChild); window.scrollTo(0, 0);
+    var b = $('sub'); if (b) { b.disabled = false; b.textContent = '重新送出'; }
+  }
+
+  $('shx').onclick = function () { $('sheet').classList.remove('on'); };
+  $('sheet').onclick = function (e) { if (e.target === this) this.classList.remove('on'); };
+
+  /* ── 公布後：看自己的作答與詳解（原題序） ── */
+  function review(qid) {
+    api({ action: 'fzReview', q: qid }).then(function (d) {
+      if (!d.ok) return toast(d.error || '讀不到', 3000);
+      go('review'); setTop('詳解', true);
+      var my = d.mine ? d.mine.ans : '', k = 0;
+      var h = '<div class="card"><h2>' + esc(G.quizzes.filter(function (x) { return x.id === qid; })[0].title) + '</h2>' + (d.mine ? '<p>你的分數：<b style="font-size:22px">' + d.mine.score + '</b> 分</p>' : '<p class="mute">你沒有交這份。</p>') + '<p class="s mute">這裡的題號、選項是原本的順序（跟你考試時看到的不一樣）。綠色＝正確答案，紅框＝你選錯的。</p></div><div class="rv">';
+      d.quiz.groups.forEach(function (g) {
+        h += '<div class="card passage fold"><h3>' + esc(g.head) + '</h3><div class="yuan"><p>' + nl(g.text) + '</p></div><button class="tog">展開全文 ▾</button></div>';
+        g.qs.forEach(function (x) {
+          var i = k++, mine = my.charAt(i), right = 'ABCD'.charAt(x.ans);
+          h += '<div class="card q"><div class="stem"><span class="num">' + (i + 1) + '.</span>' + esc(x.title) + ' ' + (mine === right ? '<span class="pill g">對</span>' : mine && mine !== '-' ? '<span class="pill r">錯</span>' : '<span class="pill">沒答</span>') + '</div>' + (x.help ? '<div class="help">' + esc(x.help) + '</div>' : '') +
+            x.opts.map(function (o, j) { var L = 'ABCD'.charAt(j); return '<div class="opt' + (L === right ? ' ok' : L === mine ? ' bad' : '') + '"><span class="k">' + L + '</span><span>' + esc(o) + '</span></div>'; }).join('') +
+            '<div class="exp">' + esc(x.exp) + '</div></div>';
+        });
+      });
+      $('main').innerHTML = h + '</div>';
+      [].forEach.call(document.querySelectorAll('.tog'), function (b) { b.onclick = function () { var p = b.parentNode; p.classList.toggle('fold'); b.textContent = p.classList.contains('fold') ? '展開全文 ▾' : '收起 ▴'; }; });
+    });
+  }
+
+  /* ── 老師管理 ── */
+  var AD = null, adQ = 'q1';
+  function admin() { go('admin'); setTop('老師管理', true); $('main').innerHTML = '<div class="card"><p class="mute">讀取中……</p></div>'; adCall({ op: 'list' }); }
+  function adCall(req) {
+    req.action = 'fzAdmin';
+    return api(req).then(function (d) { if (!d.ok) { toast(d.error || '失敗', 4000); return false; } AD = d; G.state = d.state; adRender(); return true; });
+  }
+  function adRender() {
+    var d = AD, st = d.state, h = '<div class="card"><h2>開放與公布</h2><p class="s mute">課程頁：上完課再開。測驗：上課要考時按「開放」，考完按掉（作答中的人仍可交）。四組都考完再按「公布」，學生才看得到分數與詳解。</p>';
+    d.quizzes.forEach(function (q) {
+      var s = st.q[q.id];
+      h += '<div style="margin-top:8px"><b>第 ' + q.no + ' 堂</b>　' + esc(q.title) + '<div class="tg">' +
+        '<button data-pg="' + q.no + '" class="' + (st.pages.indexOf(q.no) >= 0 ? 'on' : '') + '">課程頁' + (st.pages.indexOf(q.no) >= 0 ? '已開' : '未開') + '</button>' +
+        '<button data-op="' + q.id + '" class="' + (s.open ? 'on' : '') + '">測驗' + (s.open ? '開放中' : '未開放') + '</button>' +
+        '<button data-pb="' + q.id + '" class="pub ' + (s.pub ? 'on' : '') + '">' + (s.pub ? '已公布' : '未公布') + '</button></div></div>';
+    });
+    h += '</div>';
+    /* 成績表 */
+    h += '<div class="card"><h2>成績</h2><div class="tg">' + d.quizzes.map(function (q) { return '<button data-sw="' + q.id + '" class="' + (adQ === q.id ? 'on' : '') + '">第 ' + q.no + ' 堂</button>'; }).join('') + '<button data-sw="pp" class="' + (adQ === 'pp' ? 'on' : '') + '">前後測</button></div>';
+    if (adQ === 'pp') h += ppTable(d);
+    else {
+      var rows = d.rows.filter(function (r) { return r.quiz === adQ; }).sort(function (a, b) { return a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : a.seat - b.seat; });
+      var sub = rows.filter(function (r) { return r.submit; }), avg = sub.length ? Math.round(sub.reduce(function (a, r) { return a + r.score; }, 0) / sub.length) : '—';
+      h += '<p class="s">交卷 <b>' + sub.length + '</b> 人・平均 <b>' + avg + '</b> 分</p>';
+      h += '<table class="t"><tr><th>班級</th><th>座</th><th>姓名</th><th>分數</th><th>備註</th><th></th></tr>' + rows.map(function (r) {
+        var note = (r.late ? '<span class="pill r">逾時' + r.late + '秒</span>' : '') + (r.away ? '<span class="pill y">離開' + r.away.replace('/', '次') + '秒</span>' : '');
+        return '<tr><td>' + esc(r.cls) + '</td><td class="n">' + r.seat + '</td><td>' + esc(r.name) + '</td><td class="n">' + (r.submit ? r.score : '<span class="mute">作答中</span>') + '</td><td>' + note + '</td><td><button class="mini" data-rs="' + esc(r.cls) + '|' + r.seat + '">退回</button></td></tr>';
+      }).join('') + '</table>';
+      var S = d.stat[adQ];
+      if (S && S.n) {
+        h += '<h3 style="margin-top:12px">每題答對率（原題序）</h3>' + S.right.map(function (v, i) {
+          var p = Math.round(v / S.n * 100), pk = S.pick[i], wrong = 'ABCD'.split('').filter(function (c) { return c !== S.key.charAt(i); }).sort(function (a, b) { return (pk[b] || 0) - (pk[a] || 0); })[0];
+          return '<div class="grow"><span class="lb">第 ' + (i + 1) + ' 題</span><span class="tr"><span class="fi" style="width:' + p + '%;background:' + (p < 50 ? 'var(--red)' : 'var(--gold)') + '"></span></span><span class="v">' + p + '%</span></div>' +
+            (p < 60 && pk[wrong] ? '<div class="s mute" style="margin:-4px 0 4px 80px">最多人錯選 ' + wrong + '（' + pk[wrong] + ' 人），答案 ' + S.key.charAt(i) + '</div>' : '');
+        }).join('');
+      }
+    }
+    h += '<button class="btn gray" id="rf">重新整理</button></div>';
+    h += '<div class="card"><h2>代交（學生網路送不出去）</h2><p class="s mute">學生畫面紅框裡有一段「作答碼」（例：q1｜建一忠7｜AB-C…），整段打或貼進來。已經有交卷紀錄的不會被蓋掉。</p><input class="acct" id="pxc" placeholder="作答碼"><button class="btn" id="pxb">代交</button></div>';
+    $('main').innerHTML = h;
+    function set(o) { adCall(Object.assign({ op: 'set' }, o)); }
+    [].forEach.call(document.querySelectorAll('[data-pg]'), function (b) { b.onclick = function () { var n = +b.getAttribute('data-pg'), p = st.pages.slice(), i = p.indexOf(n); if (i >= 0) p.splice(i, 1); else p.push(n); set({ pages: p }); }; });
+    [].forEach.call(document.querySelectorAll('[data-op]'), function (b) { b.onclick = function () { var q = b.getAttribute('data-op'); set({ q: q, open: st.q[q].open ? 0 : 1 }); }; });
+    [].forEach.call(document.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var q = b.getAttribute('data-pb'), on = st.q[q].pub; if (!on && !confirm('公布後，學生就看得到分數、答案和詳解。四組都考完了嗎？')) return; set({ q: q, pub: on ? 0 : 1 }); }; });
+    [].forEach.call(document.querySelectorAll('[data-sw]'), function (b) { b.onclick = function () { adQ = b.getAttribute('data-sw'); adRender(); }; });
+    [].forEach.call(document.querySelectorAll('[data-rs]'), function (b) { b.onclick = function () { var a = b.getAttribute('data-rs').split('|'); if (confirm('退回 ' + a[0] + ' ' + a[1] + ' 號這份的作答？他的紀錄會刪掉，可以重新考一次（重新計時）。')) adCall({ op: 'reset', q: adQ, cls: a[0], seat: +a[1] }); }; });
+    $('rf').onclick = function () { adCall({ op: 'list' }); };
+    $('pxb').onclick = function () { var c = $('pxc').value.trim(); if (!c) return toast('請先貼上作答碼'); adCall({ op: 'proxy', code: c }).then(function (ok) { if (ok) toast('已代交'); }); };
+  }
+  function ppTable(d) {
+    var by = {};
+    d.rows.forEach(function (r) { if (!r.submit) return; var k = r.cls + '|' + r.seat; by[k] = by[k] || { cls: r.cls, seat: r.seat, name: r.name }; by[k][r.quiz] = r.score; });
+    var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.cls < b.cls ? -1 : a.cls > b.cls ? 1 : a.seat - b.seat; });
+    var both = list.filter(function (x) { return x.q1 != null && x.q4 != null; });
+    var up = both.filter(function (x) { return x.q4 > x.q1; }).length;
+    var avg = function (k) { var a = both.map(function (x) { return x[k]; }); return a.length ? Math.round(a.reduce(function (s, v) { return s + v; }, 0) / a.length) : '—'; };
+    return '<p class="s">前後測都有考：<b>' + both.length + '</b> 人・前測平均 <b>' + avg('q1') + '</b>・後測平均 <b>' + avg('q4') + '</b>・進步 <b>' + up + '</b> 人</p>' +
+      '<table class="t"><tr><th>班級</th><th>座</th><th>姓名</th><th>前測</th><th>2</th><th>3</th><th>後測</th><th>進步</th></tr>' + list.map(function (x) {
+        var dd = x.q1 != null && x.q4 != null ? x.q4 - x.q1 : null;
+        var f = function (v) { return v == null ? '<span class="mute">—</span>' : v; };
+        return '<tr><td>' + esc(x.cls) + '</td><td class="n">' + x.seat + '</td><td>' + esc(x.name) + '</td><td class="n">' + f(x.q1) + '</td><td class="n">' + f(x.q2) + '</td><td class="n">' + f(x.q3) + '</td><td class="n">' + f(x.q4) + '</td><td class="n">' + (dd == null ? '' : (dd > 0 ? '+' : '') + dd) + '</td></tr>';
+      }).join('') + '</table>';
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
