@@ -7722,3 +7722,10 @@ try {
   setVer(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setVer);
 })();
 } catch (e) { setTimeout(function () { throw e; }); }
+/* ════ 學生版：〈長干行〉不放「舊版」籤頁（build_stu_text.py 加，老師 12/11） ════ */
+try {
+  (function () {
+    var prev = wkParseSlides;
+    wkParseSlides = function () { var a = prev.apply(this, arguments); return a ? a.filter(function (s) { return !s || !s.yfOld; }) : a; };
+  })();
+} catch (e) { setTimeout(function () { throw e; }); }
