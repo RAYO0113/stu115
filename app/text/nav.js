@@ -5,7 +5,7 @@
    由 build_stu_text.py 產生的每一課頁面在 dist/app.js 之前載入本檔。 */
 (function () {
   'use strict';
-  var LESSONS = [['02', '第 1 課〈身為魚販〉'], ['05', '第 2 課〈世說新語選〉'], ['06', '第 3 課〈師說〉'], ['03', '第 4 課〈珍珠奶茶〉'], ['04', '第 5 課〈臺灣最美麗的火車線〉'], ['01', '第 6 課〈論語選—侍坐〉'], ['32', '第 10 課〈極短篇小說選〉']];   /* 12/1 加第 10 課 */
+  var LESSONS = [['02', '第 1 課〈身為魚販〉'], ['05', '第 2 課〈世說新語選〉'], ['06', '第 3 課〈師說〉'], ['03', '第 4 課〈珍珠奶茶〉'], ['04', '第 5 課〈臺灣最美麗的火車線〉'], ['01', '第 6 課〈論語選—侍坐〉'], ['30', '第 7 課〈樂府詩選—長干行〉', ['冷一忠', '建一忠', '建一孝']], ['32', '第 10 課〈極短篇小說選〉']];   /* 12/1 加第 10 課 */
   var cls = '';
   /* 11/12：分班版（班名＋課號 → 資料夾）。冷一孝的第 6 課含習作講解 */
   var SPECIAL = { '冷一孝01': '01-85829926' };
@@ -18,7 +18,7 @@
   function build() {
     var box = document.getElementById('stu-nav'); if (!box) return;
     var m = location.pathname.match(/text\/(\d+)(?:-\w+)?\//), cur = m ? m[1] : '';
-    box.innerHTML = LESSONS.map(function (l) {
+    box.innerHTML = LESSONS.filter(function (l) { return !l[2] || l[2].indexOf(cls) >= 0 || l[0] === cur; }).map(function (l) {   /* 12/11：l[2]＝只開給哪幾班 */
       return '<button class="wenxue-nav-item' + (l[0] === cur ? ' active stu-cur' : '') + '" onclick="' + (l[0] === cur ? '' : "location.href='../" + (SPECIAL[cls + l[0]] || l[0]) + "/'") + '">' + l[1] + '</button>';
     }).join('');
   }
