@@ -7678,7 +7678,7 @@ try {
    學霸網同一件事另有學生自己的彈窗（stu115）。 */
 (function () {
   var KEY = 'v285_dl2_seen', tries = 0;
-  function at() { return (window.V106GR && V106GR.dl2 && V106GR.dl2.at) || Date.UTC(2026, 11, 11, 15, 0, 0); }
+  function at() { return (window.V106GR && V106GR.dl2 && V106GR.dl2.at) || Date.UTC(2026, 11, 13, 15, 0, 0); }
   function tw(ms) { return new Date(ms + 8 * 3600e3).toISOString().slice(0, 10); }
   function wk(d) { return '日一二三四五六'.charAt(new Date(d + 'T00:00:00Z').getUTCDay()); }
   function md(d) { var a = d.split('-'); return (+a[1]) + '/' + (+a[2]) + '（' + wk(d) + '）'; }
@@ -7717,7 +7717,7 @@ try {
 try {
 
 (function () {
-  window.APP_VERSION = 'V294';
+  window.APP_VERSION = 'V296';
   function setVer() { var d = document.getElementById('v88-ver'); if (d) d.textContent = window.APP_VERSION; }
   setVer(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setVer);
 })();
@@ -7727,5 +7727,48 @@ try {
   (function () {
     var prev = wkParseSlides;
     wkParseSlides = function () { var a = prev.apply(this, arguments); return a ? a.filter(function (s) { return !s || !s.yfOld; }) : a; };
+  })();
+} catch (e) { setTimeout(function () { throw e; }); }
+/* ════ 學生版：〈長干行〉「長江水路」籤頁（build_stu_text.py 加，老師 12/13） ════ */
+try {
+  (function () {
+    var KEY = '樂府詩選—長干行';
+    var pp = wkParseSlides;
+    wkParseSlides = function (key) {
+      var a = pp.apply(this, arguments); if (key !== KEY || !a) return a;
+      var k = -1; a.forEach(function (s, i) { if (s && s.type === 'textpage') k = i; });
+      var cj = { type: 'cjx', key: KEY, label: '長江水路' };
+      if (k < 0) a.push(cj); else a.splice(k + 1, 0, cj);
+      return a;
+    };
+    var pb = wkBuildSections;
+    wkBuildSections = function (slides) {
+      var m = pb.apply(this, arguments);
+      (slides || []).forEach(function (s, i) { if (s && s.type === 'cjx') m.push({ label: '🚣長江水路', idx: i }); });
+      m.sort(function (a, b) { return a.idx - b.idx; });
+      return m;
+    };
+    var ph = wkRenderSlideHTML;
+    wkRenderSlideHTML = function (slide) {
+      if (slide && slide.type === 'cjx') return '<div class="wk-slide wk-cj-slide"><div class="cjx-top"><b>一葉扁舟下三巴：長江水路</b>' +
+        '<a class="cjx-open" href="hj/cj.html" target="_blank" rel="noopener">↗ 開新分頁、全螢幕看</a></div>' +
+        '<iframe class="cjx-frame" src="hj/cj.html" title="長江水路" allow="fullscreen; autoplay"></iframe></div>';
+      return ph.apply(this, arguments);
+    };
+    var pr = wkRenderCurrent;
+    wkRenderCurrent = function () {
+      var r = pr.apply(this, arguments);
+      (wkSlides || []).forEach(function (s, i) { if (s && s.type === 'cjx') document.querySelectorAll('.wk-sec-btn[data-idx="' + i + '"]').forEach(function (b) { b.classList.add('cjx-tab'); }); });
+      return r;
+    };
+    /* 長江水路頁右上的「✕」：回上一頁 */
+    window.addEventListener('message', function (e) { var c = wkSlides && wkSlides[wkIdx]; if (e.data && e.data.cjClose && c && c.type === 'cjx') wkPrev(); });
+    var st = document.createElement('style');
+    st.textContent = '.wk-sec-btn.cjx-tab{background:#b23a2c!important;color:#fff!important;border-color:#b23a2c!important;font-weight:700}' +
+      '.wk-cj-slide{display:flex;flex-direction:column;gap:8px;padding:6px 0}' +
+      '.cjx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.05em}' +
+      '.cjx-open{color:#b23a2c;font-weight:700;text-decoration:none;border:1.5px solid #b23a2c;border-radius:999px;padding:4px 12px;white-space:nowrap}' +
+      '.cjx-frame{width:100%;height:max(320px,calc(100vh - 230px));border:0;border-radius:12px;background:#f3ecdc}';
+    document.head.appendChild(st);
   })();
 } catch (e) { setTimeout(function () { throw e; }); }
