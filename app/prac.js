@@ -370,7 +370,29 @@
     var mu = v.filter(function (c) { return m[c[0]] === 'must'; }); if (mu.length) return mu;
     var r = v.filter(function (c) { return m[c[0]] !== 'ex'; }); return r.length ? r : v;
   }
-  function nItems(les) { return (DD().notes[les] || []).map(function (it, i) { return { les: les, i: i, it: it }; }); }
+  /* 12/13 老師（RayOclass V298）：日曆小考用範圍筆圈「只考這段」→ nq.cut＝{'註號|詞': 文字}；背書、抽考的解釋只留那段（N選1 只留圈到的）。
+     規則同 RayOclass 212 nqCutCalc：比對時忽略空白；拆題照「詞，解釋」那段在整條註釋裡的位置截 */
+  function cutW(s) { return String(s == null ? '' : s).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '').replace(/\s+/g, ''); }
+  function cutIt(it) {
+    var cut = nq && nq.cut && nq.cut[nKey(it)]; if (!cut) return it;
+    var F = cutW(it.a), C = cutW(cut), ci = C ? F.indexOf(C) : -1; if (ci < 0) return it;
+    var ce = ci + C.length, o = {}, k; for (k in it) o[k] = it[k];
+    o.a = esc(String(cut).replace(/^\s+|\s+$/g, ''));
+    if (it.v) {
+      var out = [], from = 0;
+      it.v.forEach(function (v) {
+        var wh = v[4] === 1, seg = wh ? cutW(v[3]) : cutW(v[0]) + '，' + cutW(v[3]); if (!cutW(v[3])) return;
+        var si = F.indexOf(seg, wh ? 0 : from); if (si < 0) si = F.indexOf(seg); if (si < 0) return;
+        if (!wh) from = si + seg.length;
+        var a = Math.max(ci, si + (wh ? 0 : cutW(v[0]).length + 1)), e = Math.min(ce, si + seg.length);
+        if (e > a) { var c = v.slice(); c[3] = esc(F.slice(a, e)); out.push(c); }
+      });
+      o.v = out.length ? out : null;
+      if (!o.v && it.v[0]) { o.w = it.v[0][0]; o.p = it.v[0][1]; }
+    }
+    return o;
+  }
+  function nItems(les) { return (DD().notes[les] || []).map(function (it, i) { return { les: les, i: i, it: cutIt(it) }; }); }
   function nos(les) { var s = {}; (DD().notes[les] || []).forEach(function (it) { s[it.no] = 1; }); return Object.keys(s).map(Number).sort(function (x, y) { return x - y; }); }
   /* 一題＝一個要考的字詞：有「N選1」拆題的註釋，從整句／各小字詞隨機抽一個（同老師的注釋小考） */
   function nCard(x, pickV) {
@@ -591,7 +613,7 @@
       q = Array.isArray(q) ? { must: q } : (q || {});
       var m = {}, ex = {}; (q.must || []).concat(q.pick || []).forEach(function (x) { m[String(x)] = 1; }); (q.ex || []).forEach(function (x) { ex[String(x)] = 1; });
       var np = (q.pick || []).length;
-      nq = { must: m, ex: ex, vm: q.vm || {}, n: np ? np + (q.must || []).length : (+q.n || nsel.n) };
+      nq = { must: m, ex: ex, vm: q.vm || {}, cut: q.cut || {}, n: np ? np + (q.must || []).length : (+q.n || nsel.n) };
       nMem(m, title);
     });
   }
