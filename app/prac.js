@@ -7,7 +7,7 @@
  * 依賴 index.html 的 window.STUAPP（app、api、token、data、esc、md、me）。 */
 (function () {
   var S = window.STUAPP, esc = S.esc;
-  var VER = '20261020', PASS = 2, QK = 'stuapp_drill_q_v1', MEM = 'stuapp_drill_mem_v1';
+  var VER = '20261214', PASS = 2, QK = 'stuapp_drill_q_v1', MEM = 'stuapp_drill_mem_v1';
   var SPEED_N = 20, SPEED_SEC = 15 * 60;
   var MODE = { quick: '快速刷題', speed: '練點速度', fix: '修復舊傷', nquiz: '注釋刷題', nfix: '注釋訂正' };
   function lsJ(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -25,7 +25,11 @@
       loading = [];
       var s = document.createElement('script');
       s.src = 'data/drill.js?v=' + VER;
-      s.onload = function () { var l = loading; loading = null; l.forEach(function (f) { f(); }); };
+      s.onload = function () {   /* 12/14：drill.js 加密了，沒鑰匙解不開＝DD() 還是空的（不要呼叫 cb，免得畫面壞掉） */
+        var l = loading; loading = null;
+        if (!DD()) { s.parentNode && s.parentNode.removeChild(s); S.app.toast.create({ text: '題庫還打不開：請下拉重新整理一次，再進練習', closeTimeout: 4000 }).open(); return; }
+        l.forEach(function (f) { f(); });
+      };
       s.onerror = function () { loading = null; S.app.toast.create({ text: '題庫下載失敗，請檢查網路再試一次', closeTimeout: 3000 }).open(); };
       document.head.appendChild(s);
     }

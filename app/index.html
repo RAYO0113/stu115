@@ -471,7 +471,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) url = 'https://accounts.google.com/AccountChooser?Email=' + encodeURIComponent(id + DOM) + '&continue=' + encodeURIComponent(url);
     location.href = url;
   };
-  $('logout').onclick = function () { app.dialog.confirm('登出後要重新用學校帳號登入，確定嗎？', '登出', function () { lsSet(TK, ''); ssSet(PV, ''); mcDrop(); D = null; showLogin(''); }); };
+  $('logout').onclick = function () { app.dialog.confirm('登出後要重新用學校帳號登入，確定嗎？', '登出', function () { lsSet(TK, ''); ssSet(PV, ''); mcDrop(); lsSet(KK, ''); D = null; showLogin(''); }); };
   $('darkbtn').onclick = function () { app.setDarkMode(!document.documentElement.classList.contains('dark')); };
 
   /* ── 讀資料 ── */
@@ -480,6 +480,18 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
      後台回來再換成最新的。老師預覽不存；登出、登入過期就刪掉；超過 7 天的不用。 */
   var MC = 'stuapp_me_cache_v1', fromCache = false;
   function mcDrop() { lsSet(MC, ''); }
+  /* 12/14 老師：題庫、課文頁加密。後台 meGet 登入後回 k（解密鑰匙）→ 存 stuapp_k_v1，題庫 drill.js、課文頁 text/ 的資料檔載入時用它解開。
+     課文頁沒鑰匙會記下網址（stuapp_ret_v1）跳回這裡；拿到鑰匙就自動回去（15 分鐘內）。登出、登入過期一起刪鑰匙。 */
+  var KK = 'stuapp_k_v1', RET = 'stuapp_ret_v1';
+  function takeKey(d) {
+    if (!d || !/^[0-9a-f]{64}$/.test(d.k || '')) return;
+    lsSet(KK, d.k);
+    var r = null; try { r = JSON.parse(lsGet(RET) || 'null'); } catch (e) {}
+    if (!r) return;
+    lsSet(RET, '');
+    var u = String(r.u || '');
+    if (Date.now() - (+r.at || 0) < 15 * 60e3 && u.indexOf(location.origin + '/') === 0 && /\/app\/text\//.test(u)) location.href = u;
+  }
   function load(done) {
     var t = lsGet(TK); if (!t) { showLogin(''); return; }
     var req = { action: 'meGet', t: t }, pv = ssGet(PV);
@@ -487,13 +499,14 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     if (!pv && !D) {
       var c = null; try { c = JSON.parse(lsGet(MC) || 'null'); } catch (e) {}
       if (c && c.t === t && c.d && c.d.me && Date.now() - c.at < 7 * 864e5) {
-        D = c.d; fromCache = true;
+        D = c.d; fromCache = true; takeKey(D);
         try { render(); $('login').classList.add('out'); $('loading').classList.add('out'); } catch (e) { D = null; fromCache = false; }
       }
     }
     fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
       if (done) done();
-      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); showLogin('登入已過期，請重新登入'); } else app.toast.create({ text: '讀取失敗：' + (d.error || ''), closeTimeout: 4000 }).open(); return; }
+      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); lsSet(KK, ''); showLogin('登入已過期，請重新登入'); } else app.toast.create({ text: '讀取失敗：' + (d.error || ''), closeTimeout: 4000 }).open(); return; }
+      takeKey(d);
       D = d; fromCache = false; render(); missPop();
       if (!pv && !d.teacher && d.me && !d.me.preview) { try { localStorage.setItem(MC, JSON.stringify({ t: t, at: Date.now(), d: d })); } catch (e) { mcDrop(); } }
       $('login').classList.add('out'); $('loading').classList.add('out');
@@ -547,7 +560,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     app.preloader.show();
     fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
       app.preloader.hide();
-      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); showLogin('登入已過期，請重新登入'); } else app.dialog.alert(d.error || '送出失敗', '補考申請'); return; }
+      if (!d.ok) { if (d.auth === false) { lsSet(TK, ''); mcDrop(); lsSet(KK, ''); showLogin('登入已過期，請重新登入'); } else app.dialog.alert(d.error || '送出失敗', '補考申請'); return; }
       ['items', 'mk', 'mkRq', 'mkOpen', 'mkElig', 'sem', 'nx'].forEach(function (k) { if (k in d) D[k] = d[k]; });
       render();
       app.toast.create({ text: msg, closeTimeout: 3000 }).open();
@@ -879,6 +892,6 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
   load();
 })();
 </script>
-<script src="prac.js?v=20261213a"></script>
+<script src="prac.js?v=20261214a"></script>
 </body>
 </html>
