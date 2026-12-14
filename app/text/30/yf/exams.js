@@ -14,7 +14,8 @@ function STUENC(b64) {
     window.STUENC_FAIL = why;
     var w = window; try { if (window.top && window.top.location.href) w = window.top; } catch (e) {}
     var href = w.location.href, m = /^(.*\/app\/)text\//.exec(href);
-    if (m) {
+    if (m) {   /* 導回登入：先把畫面藏起來、關掉 alert（主程式讀不到課文會跳「沒有完整載入」，正在跳頁不用看到） */
+      try { w.document.documentElement.style.visibility = 'hidden'; w.alert = window.alert = function () {}; } catch (e) {}
       try { localStorage.setItem(RET, JSON.stringify({ u: href, at: Date.now() })); } catch (e) {}
       w.location.replace(m[1]);
     }
