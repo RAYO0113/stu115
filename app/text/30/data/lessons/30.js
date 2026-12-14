@@ -159,6 +159,55 @@ function STUENC(b64) {
     return out.subarray(0, op);
   }
 
+  /* ── 12/14 老師「圖片也要鎖」：課文頁 text/<課>/img/（ui/、hj/ 除外）與題庫 data/img/ 的圖也是加密檔（檔名不變）。
+     加密圖＝"STUENCI1"＋16 位元組 IV＋AES-256-CTR(原檔)。頁面放進 <img> 時先換成透明小圖，再用鑰匙解開（crypto.subtle）換成 blob 網址。
+     沒加密的圖（開頭不是 STUENCI1）照原網址顯示。 */
+  function hookImgs(kb) {
+    if (window.__STUIMG) return;
+    window.__STUIMG = 1;
+    if (!(window.crypto && crypto.subtle && window.MutationObserver && window.fetch && window.URL && URL.createObjectURL)) return;
+    var RE = /\/app\/(?:text\/[^\/]+\/img\/(?!ui\/|hj\/)|data\/img\/)/,
+        PH = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+        MAG = 'STUENCI1', cache = {}, kp = null;
+    function mime(u) {
+      var x = (/\.(\w+)(?:[?#].*)?$/.exec(u) || [])[1] || '';
+      x = x.toLowerCase();
+      return x === 'jpg' || x === 'jpeg' ? 'image/jpeg' : x === 'webp' ? 'image/webp' : x === 'gif' ? 'image/gif' : x === 'svg' ? 'image/svg+xml' : 'image/png';
+    }
+    function get(u) {
+      if (cache[u]) return cache[u];
+      return (cache[u] = fetch(u).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+        var a = new Uint8Array(b), i;
+        if (a.length < 25) return u;
+        for (i = 0; i < 8; i++) if (a[i] !== MAG.charCodeAt(i)) return u;
+        kp = kp || crypto.subtle.importKey('raw', kb, { name: 'AES-CTR' }, false, ['decrypt']);
+        return kp.then(function (k) { return crypto.subtle.decrypt({ name: 'AES-CTR', counter: a.slice(8, 24), length: 128 }, k, a.subarray(24)); })
+          .then(function (p) { return URL.createObjectURL(new Blob([p], { type: mime(u) })); });
+      }).catch(function () { return u; }));
+    }
+    function fix(img) {
+      if (!img.getAttribute('src')) return;
+      var u = img.src;
+      if (!RE.test(u) || img.__stuU === u) return;
+      img.__stuU = u;
+      img.src = PH;
+      get(u).then(function (v) { if (img.__stuU === u) img.src = v; });
+    }
+    function scan(n) {
+      if (n.nodeType !== 1) return;
+      if (n.tagName === 'IMG') fix(n);
+      else if (n.querySelectorAll) { var l = n.querySelectorAll('img[src]'); for (var i = 0; i < l.length; i++) fix(l[i]); }
+    }
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'attributes') { if (m.target.tagName === 'IMG') fix(m.target); }
+        else for (var j = 0; j < m.addedNodes.length; j++) scan(m.addedNodes[j]);
+      }
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+    scan(document.documentElement);
+  }
+
   var key = ''; try { key = localStorage.getItem(KEY) || ''; } catch (e) {}
   if (!/^[0-9a-f]{64}$/.test(key)) fail('nokey');
   var raw, bytes, kb = new Uint8Array(32), i;
@@ -170,6 +219,7 @@ function STUENC(b64) {
   var txt;
   try { txt = new TextDecoder('utf-8').decode(inflate(body)); } catch (e) { txt = ''; }
   if (txt.slice(0, 8) !== 'STUENC1\n') fail('bad');
+  try { hookImgs(kb); } catch (e) {}
   var sc = document.createElement('script');
   sc.textContent = txt.slice(8);
   (document.head || document.documentElement).appendChild(sc);
