@@ -295,6 +295,15 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 .tp td{padding:6px;border-top:1px solid var(--line)}
 .tp td.r{color:var(--red);font-weight:700}.tp tr.dim td{color:var(--muted);opacity:.7}
 .it .ic b{font:700 17px "Noto Serif TC",serif}
+/* 能力圖（12/24） */
+.radar svg{display:block;width:100%;max-width:420px;margin:0 auto}
+.radar .rg{fill:none;stroke:color-mix(in srgb,var(--muted) 45%,transparent);stroke-width:1}
+.radar .rm{fill:color-mix(in srgb,var(--red) 16%,transparent);stroke:var(--red);stroke-width:2;stroke-linejoin:round}
+.radar .ra{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round}
+.radar .rd{fill:var(--red);stroke:var(--card);stroke-width:2}
+.radar .rl{fill:var(--ink);font-size:15px}.radar .rv{font-weight:700}
+.radar .rk{display:flex;justify-content:center;gap:20px;font-size:13px;margin-top:4px}
+.radar .rk i{display:inline-block;width:20px;border-top:2px solid var(--red);vertical-align:middle;margin-right:6px}.radar .rk i.a{border-top:2px dashed var(--muted)}
 </style>
 </head>
 <body>
@@ -379,7 +388,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
             <div id="me-score" class="tab tab-active"></div>
             <div id="me-miss" class="tab"></div>
             <div id="me-radar" class="tab">
-              <div class="cd"><div class="empty"><i class="ti ti-chart-radar"></i>題庫練習上線後，<br>這裡會畫出你的能力圖。</div></div>
+
             </div>
           </div>
           <div style="height:20px"></div>
@@ -391,6 +400,8 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
 
 <script src="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.js"></script>
 <script src="exam.js?v=20261118"></script>
+<script src="data/abl.js?v=20261224"></script>
+<script src="radar.js?v=20261224"></script>
 <script>
 (function () {
   /* ── 設定 ── */
@@ -873,8 +884,26 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     if (late.length) h += '<div class="sec"><h2>已交但遲交</h2></div><div class="cd">' + late.map(function (it) { return itemRow(it, td); }).join('') + '</div>';
     if (wait.length) h += '<div class="sec"><h2>已交、等老師登分</h2></div><div class="cd">' + wait.map(function (it) { return itemRow(it, td); }).join('') + '</div>';
     if (!h) h = '<div class="cd"><div class="empty"><i class="ti ti-circle-check"></i>沒有缺交，也沒有遲交！</div></div>';
+    ablLoad();   /* 12/24 能力圖：正開著才抓 */
     $('me-miss').innerHTML = h + '<p class="note">' + (D.pen ? '逾期的作業每多一個上課日再扣 ' + D.pen + ' 分（放假、段考日不算）。' : '目前遲交不扣分，但還是要記得補交喔。') + '</p>';
   }
+
+  /* 能力圖（12/24）：打開「能力圖」分頁才向後台要（meAbl），1 分鐘內不重抓；換學生（老師預覽）就重抓 */
+  var ablK = '', ablT = 0;
+  function ablLoad() {
+    var el = $('me-radar'), me = (D && D.me) || {}, k = me.cls + '|' + me.seat;
+    if (!me.cls) { el.innerHTML = ''; ablK = ''; return; }
+    if (k !== ablK) { el.innerHTML = '<div class="cd"><div class="empty">讀取中…</div></div>'; ablT = 0; }
+    if (!el.classList.contains('tab-active') || (k === ablK && Date.now() - ablT < 6e4)) return;
+    ablK = k; ablT = Date.now();
+    var fail = function () { if (k !== ablK) return; ablT = 0; if (!el.querySelector('.radar')) el.innerHTML = '<div class="cd"><div class="empty"><i class="ti ti-wifi-off"></i>能力圖讀取失敗，請換到別的分頁再點回來。</div></div>'; };
+    fetch(CFG.api, { method: 'POST', body: JSON.stringify({ action: 'meAbl', t: lsGet(TK), cls: me.cls, seat: me.seat }), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) { fail(); return; }
+      if (k === ablK) el.innerHTML = STU_RADAR(STU_RADAR_CALC(r));
+    }).catch(fail);
+  }
+  $('me-radar').addEventListener('tab:show', ablLoad);
+  app.on('tabShow', function (el) { if (el && el.id === 'view-me') ablLoad(); });   /* 刷完題回到「我的」 */
 
   /* 10/22 目前學期總成績：後台 gr-16 meGet 的 sem（照配分換算，同老師後台）。舊後台沒有 sem 就不顯示。
      只顯示分數與配分；身份別、及格線、及格／補考判定後台本來就不給（RayOclass RULES.md §2）。點標題可遮住（記在本機）。 */
