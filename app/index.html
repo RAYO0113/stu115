@@ -24,7 +24,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/framework7@8.3.4/framework7-bundle.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'"><!-- 12/24 加速：字型不擋畫面，先用手機內建字，載好再換 -->
 <style>
 :root{
   --paper:#f6efe6; --card:#fffdf8; --ink:#2e2118; --muted:#8f7563; --line:#eadcc8;
@@ -511,7 +513,7 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
       var c = null; try { c = JSON.parse(lsGet(MC) || 'null'); } catch (e) {}
       if (c && c.t === t && c.d && c.d.me && Date.now() - c.at < 7 * 864e5) {
         D = c.d; fromCache = true; takeKey(D);
-        try { render(); $('login').classList.add('out'); $('loading').classList.add('out'); } catch (e) { D = null; fromCache = false; }
+        try { render(); $('loading').style.transition = 'none'; $('login').classList.add('out'); $('loading').classList.add('out'); } catch (e) { D = null; fromCache = false; }
       }
     }
     fetch(CFG.api, { method: 'POST', body: JSON.stringify(req), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -903,6 +905,33 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
   load();
 })();
 </script>
-<script src="prac.js?v=20261214a"></script>
+<script src="prac.js?v=20261224a"></script>
+<script>
+/* 12/24 老師：加速。sw.js 把看過的檔案存在手機，下次直接打開、背景再核對新版；登入和成績照舊即時問後台，不快取。 */
+(function () {
+  var sw = navigator.serviceWorker; if (!sw) return;
+  var touched = false, FL = 'stuapp_swre_v1';
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (n) { window.addEventListener(n, function () { touched = true; }, { capture: true, passive: true, once: true }); });
+  /* 首頁有新版：還沒開始操作就直接換上；已經在用就提示，不打斷（1 分鐘內最多自動換一次） */
+  sw.addEventListener('message', function (e) {
+    if (!e.data || e.data.stu !== 'updated') return;
+    var last = 0; try { last = +sessionStorage.getItem(FL) || 0; } catch (x) {}
+    if (!touched && Date.now() - last > 6e4) { try { sessionStorage.setItem(FL, Date.now()); } catch (x) { return; } location.reload(); return; }
+    STUAPP.app.toast.create({ text: '網頁有更新，下次打開就是新版', closeTimeout: 3000 }).open();
+  });
+  function warm(reg) {
+    if (!reg.active || !STUAPP.token()) return;
+    var n = navigator.connection || {}, slow = n.saveData || /2g|3g/.test(n.effectiveType || '');
+    var abs = function (u) { return new URL(u, location.href).href; };
+    var have = [location.origin + location.pathname].concat(performance.getEntriesByType('resource').map(function (r) { return r.name; }));
+    var a = document.querySelectorAll('#view-text .ex-box .cd.lsn:not([hidden]) a[href^="text/"]');
+    reg.active.postMessage({ stu: 'warm', have: have, fresh: slow ? [] : [abs(STUPRAC.bankUrl)],   /* 省流量模式、訊號很慢：不預先下載 */
+      pages: slow ? [] : [].map.call(a, function (x) { return abs(x.getAttribute('href')); }) });
+  }
+  window.addEventListener('load', function () {
+    sw.register('sw.js', { updateViaCache: 'none' }).then(function () { return sw.ready; }).then(function (reg) { setTimeout(function () { warm(reg); }, 2500); }).catch(function () {});
+  });
+})();
+</script>
 </body>
 </html>

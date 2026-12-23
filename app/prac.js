@@ -8,6 +8,7 @@
 (function () {
   var S = window.STUAPP, esc = S.esc;
   var VER = '20261214', PASS = 2, QK = 'stuapp_drill_q_v1', MEM = 'stuapp_drill_mem_v1';
+  var BANK = 'data/drill.js?v=' + VER;   /* 12/24：首頁閒下來會先抓好（sw.js），兩邊網址要一樣 */
   var SPEED_N = 20, SPEED_SEC = 15 * 60;
   var MODE = { quick: '快速刷題', speed: '練點速度', fix: '修復舊傷', nquiz: '注釋刷題', nfix: '注釋訂正' };
   function lsJ(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
@@ -24,7 +25,7 @@
     if (!loading) {
       loading = [];
       var s = document.createElement('script');
-      s.src = 'data/drill.js?v=' + VER;
+      s.src = BANK;
       s.onload = function () {   /* 12/14：drill.js 加密了，沒鑰匙解不開＝DD() 還是空的（不要呼叫 cb，免得畫面壞掉） */
         var l = loading; loading = null;
         if (!DD()) { s.parentNode && s.parentNode.removeChild(s); S.app.toast.create({ text: '題庫還打不開：請下拉重新整理一次，再進練習', closeTimeout: 4000 }).open(); return; }
@@ -660,5 +661,5 @@
     var img = b.closest('.dr-fig').querySelector('img'); if (img) figRetry(img);
   }, true);
   window.addEventListener('online', function () { [].forEach.call(document.querySelectorAll('.dr-fig.dr-fail img'), figRetry); });
-  window.STUPRAC = { cards: cards, bind: bind, teacher: teacher, flush: flush, memRange: memRange, quizFix: quizFix };
+  window.STUPRAC = { bankUrl: BANK, cards: cards, bind: bind, teacher: teacher, flush: flush, memRange: memRange, quizFix: quizFix };
 })();
