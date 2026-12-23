@@ -405,10 +405,18 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
   function $(id) { return document.getElementById(id); }
   /* 11/18 段考範圍置頂：exam.js 的 STU_EXAMS（日期來自老師網站日曆）。找「最近一次還沒考完」的段考（今天 <= 最後一天），
      有設定課次、且那幾課已有課文卡片才把卡片搬到作文卡下方、用框框起來；考完（今天 > 最後一天）自動恢復一般排序。 */
+  /* 12/23（老師：段考範圍框「第七課沒在上面」）：範圍內但沒有卡片（第 9 課課文頁未上）或該班沒開放（冷一孝第 7 課）的課，框裡改放課名，不能點，免得範圍看起來少一課。 */
+  var EX_NM = { '30': '第 7 課〈樂府詩選—長干行〉', '07': '第 9 課〈桃花源記〉' };
+  function exStub(no) {
+    if (!EX_NM[no]) return null;
+    var c = document.createElement('div'); c.className = 'cd lsn ex-stub';
+    c.innerHTML = '<div class="it"><div class="ic g"><i class="ti ti-book-2"></i></div><div class="tx"><b>' + EX_NM[no] + '</b><span>段考有考・課文頁還沒開放，請看課本和講義</span></div></div>';
+    return c;
+  }
   var exOrder = null;
   window.stuExamApply = function () {
     var pc = document.querySelector('#view-text .page-content'); if (!pc) return;
-    var cards = [].slice.call(pc.querySelectorAll('.cd.lsn')).filter(function (c) { return c.id !== 'lszwcd'; });
+    var cards = [].slice.call(pc.querySelectorAll('.cd.lsn:not(.ex-stub)')).filter(function (c) { return c.id !== 'lszwcd'; });
     if (!exOrder) exOrder = cards; cards = exOrder;
     var old = pc.querySelector('.ex-box'); if (old) old.parentNode.removeChild(old);
     var zw = $('lszwcd'), ref = pc.querySelector('.empty').parentNode;   /* ref＝卡片後面的「其他課」提示 */
@@ -417,8 +425,10 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
     var inBox = [];
     if (ex) (ex.les || []).forEach(function (no) {
       var c = cards.filter(function (x) { var a = x.querySelector('a'), m = a && (a.getAttribute('href') || '').match(/text\/(\d+)(?:-\w+)?\//); return m && m[1] === no; })[0];   /* 冷一孝第 6 課卡片連到 01-xxxx，也算 01 */
+      if (!c || c.hidden) c = exStub(no);
       if (c) inBox.push(c);
     });
+    inBox.sort(function (a, b) { var n = function (x) { return +((x.textContent.match(/第 (\d+) 課/) || [])[1] || 99); }; return n(a) - n(b); });   /* 照課次排 */
     var rest = cards.filter(function (c) { return inBox.indexOf(c) < 0; });
     var host = zw.parentNode;
     if (inBox.length) {
