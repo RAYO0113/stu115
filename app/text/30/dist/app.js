@@ -7623,6 +7623,8 @@ try {
     try { if (window.V217TN) window.V217TN.send(); } catch (e) {} }
 
   window.hjOpen = function () {
+    /* 學生版：開手機版課文（build_stu_hjm.py，老師 12/26） */
+    var sg = segOf(); location.href = 'hj/m.html' + (sg > 0 ? '?go=d' + sg : ''); return;
     var key = HJ_LESSONS[wkKey]; if (!key || document.getElementById(BOX)) return;
     var seg = segOf(), want = window.__hjWant || (seg > 0 || (seg === 0 && !TOP_FIRST[key]) ? 'pan-' + seg : null);   /* V276：「繼續上課」可指定開在哪一步（201） */
     /* V281（老師 12/3）：長干行第一段開畫卷＝開在卷首（題目「長干行」），不直接跳第一段；V282 桃花源記也比照 */
@@ -7661,7 +7663,7 @@ try {
         document.querySelectorAll('#wk-slide-area .tp-btns, #wkfs-body .tp-btns').forEach(function (row) {
           if (row.querySelector('.tp-b-hj')) return;
           var b = document.createElement('button');
-          b.className = 'tp-b tp-b-hj'; b.type = 'button'; b.textContent = '畫卷 ▸';
+          b.className = 'tp-b tp-b-hj'; b.type = 'button'; b.textContent = '手機版 ▸';
           b.onclick = function (ev) { ev.stopPropagation(); window.hjOpen(); };
           row.appendChild(b);
         });
@@ -7751,8 +7753,8 @@ try {
     var ph = wkRenderSlideHTML;
     wkRenderSlideHTML = function (slide) {
       if (slide && slide.type === 'cjx') return '<div class="wk-slide wk-cj-slide"><div class="cjx-top"><b>一葉扁舟下三巴：長江水路</b>' +
-        '<a class="cjx-open" href="hj/cj.html" target="_blank" rel="noopener">↗ 開新分頁、全螢幕看</a></div>' +
-        '<iframe class="cjx-frame" src="hj/cj.html" title="長江水路" allow="fullscreen; autoplay"></iframe></div>';
+        '<a class="cjx-open" href="hj/shui.html" target="_blank" rel="noopener">↗ 開新分頁、全螢幕看</a></div>' +
+        '<iframe class="cjx-frame" src="hj/shui.html" title="長江水路" allow="fullscreen; autoplay"></iframe></div>';
       return ph.apply(this, arguments);
     };
     var pr = wkRenderCurrent;
