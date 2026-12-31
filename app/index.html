@@ -158,6 +158,33 @@ body{color:var(--ink)}
 .sem .zb{display:flex;align-items:center;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(168,42,42,.1);color:var(--red);font-size:13.5px;cursor:pointer}.sem .zb .ti-chevron-right{margin-left:auto}
 .sem .r .v i{font-style:normal;font-size:12px;color:var(--red);margin-left:4px}
 .sem .tip{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+.sem summary{cursor:pointer;color:var(--muted);font-size:13px;padding:8px 0 2px;list-style:none}.sem summary::-webkit-details-marker{display:none}
+.sem summary i{font-size:14px;vertical-align:-2px;margin-left:2px}.sem details[open] summary i{transform:rotate(180deg);display:inline-block}
+/* 12/31 第三次段考要考幾分（後台 gr-38 sem.goal） */
+.goal{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:0 16px 12px;padding:14px 16px 12px}
+.goal .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.goal h2{margin:0;font:700 19px/1.35 "Noto Serif TC",serif}
+.goal .hide{flex:none;width:auto;border:0;background:none;color:var(--muted);font:13px "Noto Sans TC",sans-serif;padding:4px 0;cursor:pointer}
+.goal .sub{font-size:13px;color:var(--muted)}
+.goal .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.goal .two.one{grid-template-columns:1fr}
+.goal .t{border-radius:14px;padding:10px 12px 11px;background:var(--soft)}
+.goal .t .k{font-size:14px;font-weight:500}
+.goal .t .v{font:900 38px/1.2 "Noto Serif TC",serif;font-variant-numeric:tabular-nums;color:var(--ok)}.goal .t.m .v{color:var(--gold)}
+.goal .t .v small{font:500 15px "Noto Sans TC",sans-serif;margin-left:3px}
+.goal .t .v.w{font-size:21px;line-height:1.45;padding:4px 0}.goal .t .v.no{color:var(--muted)}
+.goal .t .s{font-size:12.5px;color:var(--muted);line-height:1.45}
+.goal .bye{margin-top:10px;border-radius:14px;padding:12px 14px;background:var(--soft)}.goal .bye b{display:block;font:700 20px/1.45 "Noto Serif TC",serif}.goal .bye span{font-size:13px;color:var(--muted)}
+.goal .try{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.goal .q,.goal .res{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14.5px}.goal .res{align-items:center}
+.goal .q b{font:700 24px "Noto Serif TC",serif;font-variant-numeric:tabular-nums}
+.goal .rail{position:relative;height:44px}
+.goal .rail .bg{position:absolute;left:0;right:0;top:18px;height:8px;border-radius:4px;overflow:hidden;display:flex}.goal .rail .bg i{display:block;height:100%}
+.goal .rail input{position:absolute;inset:0;width:100%;height:44px;margin:0;padding:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.goal .rail input::-webkit-slider-runnable-track{height:44px;background:none}
+.goal .rail input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:8px;border-radius:50%;background:var(--card);border:3px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.goal .rail input::-moz-range-track{background:none}.goal .rail input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--card);border:3px solid var(--ink)}
+.goal .tag{flex:none;padding:3px 12px;border-radius:12px;color:#fff;font-weight:700;font-size:14px}.dark .goal .tag{color:#1b140e}
+.goal .tip{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.6}
 /* 11/16「今天」卡：首頁最上面，照順序最多三件 */
 .tdy{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:0 16px 12px;padding:12px 16px 4px}
 .tdy .hd{font-size:13px;color:var(--muted);margin-bottom:2px}
@@ -906,24 +933,61 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
   app.on('tabShow', function (el) { if (el && el.id === 'view-me') ablLoad(); });   /* 刷完題回到「我的」 */
 
   /* 10/22 目前學期總成績：後台 gr-16 meGet 的 sem（照配分換算，同老師後台）。舊後台沒有 sem 就不顯示。
-     只顯示分數與配分；身份別、及格線、及格／補考判定後台本來就不給（RayOclass RULES.md §2）。點標題可遮住（記在本機）。 */
+     只顯示分數與配分；身份別後台不給，也不顯示及格標準是多少。點標題可遮住（記在本機）。 */
   var SEMHIDE = 'stuapp_semhide_v1';
+  /* 12/31 老師：第三次段考要考幾分才及格、才能補考（後台 gr-38 sem.goal，只有本人的；舊後台沒有 goal 就不顯示）。
+     老師：不調整分數、不接受補交 → 卡片不寫補交、不寫來找老師；考 100 分也不夠的寫「這科下次加油，先去讀別科」。 */
+  var goalX = null, goalK = '';
+  function goalOf(g, x) {   /* 考 x 分 → 學期總成績、結果 */
+    var ok = x >= g.p, mk = g.m != null && x >= g.m;
+    return { t: Math.round(g.a + g.b * x + 1e-5), n: ok ? '及格' : mk ? '可以補考' : '還不夠', c: ok ? 'var(--ok)' : mk ? 'var(--gold)' : 'var(--red)' };
+  }
+  function goalBox(cls, name, n) {
+    return '<div class="t ' + cls + '"><div class="k">' + name + '</div>' + (n <= 0 ? '<div class="v w">已經夠了</div><div class="s">照常考完，不要缺考</div>' :
+      n > 100 ? '<div class="v w no">這次到不了</div><div class="s">考 100 分也不夠</div>' : '<div class="v">' + n + '<small>分以上</small></div>') + '</div>';
+  }
+  function goalHTML(g, mask) {
+    if (!g) return '';
+    var h = '<div class="goal fade"><div class="hd"><h2>第三次段考要考幾分</h2>' + (g.p != null ? '<button class="hide" id="goal-hd">' + (mask ? '顯示' : '遮住') + '</button>' : '') + '</div>' +
+      '<div class="sub">' + md(g.from) + (g.to !== g.from ? '、' + md(g.to) : '') + '・選擇加作文滿分 100</div>';
+    if (g.p == null) return h + '<div class="tip">' + (g.wait ? esc(g.wait.join('、')) + '的成績登好後，這裡會顯示要考幾分。' : '老師確認資料後開放。') + '</div></div>';
+    if (mask) return h + '</div>';
+    if (Math.min(g.p, g.m == null ? 101 : g.m) > 100) h += '<div class="bye"><b>這科下次加油，先去讀別科</b><span>這次考 100 分，學期總成績也不夠' + (g.m == null ? '及格' : '補考') + '</span></div>';
+    else {
+      if (goalX == null) goalX = g.p > 0 && g.p <= 100 ? g.p : g.m > 0 && g.m <= 100 ? g.m : 60;
+      var r = goalOf(g, goalX), b = Math.min(100, g.p), a = g.m == null ? b : Math.min(b, g.m);
+      h += '<div class="two' + (g.m == null || g.p <= 0 ? ' one' : '') + '">' + goalBox('p', '要及格', g.p) + (g.m == null || g.p <= 0 ? '' : goalBox('m', '要能補考', g.m)) + '</div>' +
+        '<div class="try"><div class="q"><span>拉拉看：如果我考</span><b id="goal-x">' + goalX + ' 分</b></div><div class="rail"><div class="bg">' +
+        '<i style="width:' + a + '%;background:var(--red);opacity:.45"></i><i style="width:' + (b - a) + '%;background:var(--gold);opacity:.7"></i><i style="width:' + (100 - b) + '%;background:var(--ok);opacity:.7"></i></div>' +
+        '<input id="goal-r" type="range" min="0" max="100" value="' + goalX + '" aria-label="第三次段考分數"></div>' +
+        '<div class="res"><span>學期總成績大約 <b id="goal-t">' + r.t + '</b> 分</span><span class="tag" id="goal-n" style="background:' + r.c + '">' + r.n + '</span></div></div>';
+    }
+    return h + '<div class="tip">照目前登記的成績算，之後登新成績會變。</div></div>';
+  }
+  function goalBind(g) {
+    if ($('goal-hd')) $('goal-hd').onclick = $('sem-hd').onclick;
+    if ($('goal-r')) $('goal-r').oninput = function () {
+      goalX = +this.value; var r = goalOf(g, goalX);
+      $('goal-x').textContent = goalX + ' 分'; $('goal-t').textContent = r.t; $('goal-n').textContent = r.n; $('goal-n').style.background = r.c;
+    };
+  }
   function renderSem() {
     var s = D.sem, el = $('sem');
     if (!s) { el.innerHTML = ''; return; }
     if (s.hidden) { el.innerHTML = '<div class="sem fade"><div class="hd"><span class="k">目前學期總成績</span></div><div class="tip">老師確認配分後開放。</div></div>'; return; }
-    var mask = lsGet(SEMHIDE) === '1', ess = s.essPending || [];
+    var mask = lsGet(SEMHIDE) === '1', ess = s.essPending || [], gk = D.me.cls + D.me.seat;
+    if (goalK !== gk) { goalK = gk; goalX = null; }   /* 老師預覽換學生：分數線回到起點 */
     var rows = Object.keys(s.w).filter(function (k) { return s.w[k] > 0; }).map(function (k) {
       var v = s.cats[k], t = v != null ? (Math.round(v * 10) / 10).toString() : ess.indexOf(k) >= 0 ? '作文待登，先不算' : '還沒有成績';
       var z = s.zero && s.zero[k] ? '<i>（含 0 分 ' + s.zero[k] + ' 件）</i>' : '';
       return '<div class="r"><span class="n">' + esc(k) + '</span><span class="w">配分 ' + s.w[k] + '</span><span class="v' + (v == null ? ' no' : '') + '">' + esc(t) + z + '</span></div>';
     }).join('');
-    el.innerHTML = '<div class="sem fade' + (mask ? ' mask' : '') + '"><div class="hd" id="sem-hd"><span class="k">目前學期總成績' + (s.tentative ? '<em>配分暫定</em>' : '') + '</span>' +
+    el.innerHTML = goalHTML(s.goal, mask) + '<div class="sem fade' + (mask ? ' mask' : '') + '"><div class="hd" id="sem-hd"><span class="k">目前學期總成績' + (s.tentative ? '<em>配分暫定</em>' : '') + '</span>' +
       '<b>' + (mask ? '＊＊' : s.total == null ? '—' : (Math.round(s.total * 10) / 10).toString()) + '<small>' + (mask ? '點一下顯示' : '點一下遮住') + '</small></b></div>' +
-      (s.zeroN ? '<a class="zb" id="sem-zero"><i class="ti ti-alert-triangle"></i>有 ' + s.zeroN + ' 件缺交以 0 分計算' + ((D.items || []).some(function (it) { return it.st === 'zero'; }) ? '（一段、二段已鎖住的不能再補）' : '，補交後會重新計算') + '<i class="ti ti-chevron-right"></i></a>' : '') +   /* 12/8 */   /* 10/22 老師：缺交算 0，提醒去補；不估算補交後的分數 */
-      '<div class="rows">' + rows + '</div>' +
-      (mask ? '' : '<div class="tip">依目前已登記的成績和配分換算，還沒考的段考、作文待登的段考、沒有成績的項目先不算' + (s.zeroN ? '（過期沒交的以 0 分計算）' : '') + '，之後會變動。' + (s.tentative ? '這班配分老師還在確認，可能會調整。' : '') + '以老師登記為準。</div>') + '</div>';
+      (s.zeroN ? '<a class="zb" id="sem-zero"><i class="ti ti-alert-triangle"></i>有 ' + s.zeroN + ' 件沒交，以 0 分計算' + '<i class="ti ti-chevron-right"></i></a>' : '') +   /* 12/31 老師：不接受補交，拿掉「補交後會重新計算」 */
+      (mask ? '' : '<details><summary>看各項成績和配分<i class="ti ti-chevron-down"></i></summary><div class="rows">' + rows + '</div><div class="tip">依目前已登記的成績和配分換算，還沒考的段考、作文待登的段考、沒有成績的項目先不算' + (s.zeroN ? '（過期沒交的以 0 分計算）' : '') + '，之後會變動。' + (s.tentative ? '這班配分老師還在確認，可能會調整。' : '') + '以老師登記為準。</div></details>') + '</div>';
     $('sem-hd').onclick = function () { lsSet(SEMHIDE, mask ? '' : '1'); renderSem(); };
+    goalBind(s.goal);
     if ($('sem-zero')) $('sem-zero').onclick = function () { app.tab.show('#view-me'); app.tab.show('#me-miss'); };
   }
 
