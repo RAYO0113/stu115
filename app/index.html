@@ -174,6 +174,7 @@ body{color:var(--ink)}
 .goal .t .v.w{font-size:21px;line-height:1.45;padding:4px 0}.goal .t .v.no{color:var(--muted)}
 .goal .t .s{font-size:12.5px;color:var(--muted);line-height:1.45}
 .goal .bye{margin-top:10px;border-radius:14px;padding:12px 14px;background:var(--soft)}.goal .bye b{display:block;font:700 20px/1.45 "Noto Serif TC",serif}.goal .bye span{font-size:13px;color:var(--muted)}
+.goal .say{margin-top:9px;font:700 19px/1.45 "Noto Serif TC",serif}
 .goal .try{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .goal .q,.goal .res{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14.5px}.goal .res{align-items:center}
 .goal .q b{font:700 24px "Noto Serif TC",serif;font-variant-numeric:tabular-nums}
@@ -936,11 +937,18 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
      只顯示分數與配分；身份別後台不給，也不顯示及格標準是多少。點標題可遮住（記在本機）。 */
   var SEMHIDE = 'stuapp_semhide_v1';
   /* 12/31 老師：第三次段考要考幾分才及格、才能補考（後台 gr-38 sem.goal，只有本人的；舊後台沒有 goal 就不顯示）。
-     老師：不調整分數、不接受補交 → 卡片不寫補交、不寫來找老師；考 100 分也不夠的寫「這科下次加油，先去讀別科」。 */
+     老師：不調整分數、不接受補交 → 卡片不寫補交、不寫來找老師。最上面那句話見 goalSay。 */
   var goalX = null, goalK = '';
   function goalOf(g, x) {   /* 考 x 分 → 學期總成績、結果 */
     var ok = x >= g.p, mk = g.m != null && x >= g.m;
     return { t: Math.round(g.a + g.b * x + 1e-5), n: ok ? '及格' : mk ? '可以補考' : '還不夠', c: ok ? 'var(--ok)' : mk ? 'var(--gold)' : 'var(--red)' };
+  }
+  /* 老師指定三句：考 0 分也會及格／考 100 分也不能補考／70 分以上才能補考；其他同學照還差多少，寫一句加油的話 */
+  function goalSay(g) {
+    var p = g.p, m = g.m == null ? 101 : g.m;
+    if (p <= 0) return '沒要繁星就可以去讀別科了';
+    if (p > 100) return m > 100 ? '可以去讀別科了' : m >= 70 ? '可以去讀補考了' : m > 0 ? '補考還搶得到，先守住這一關' : '補考資格到手了，好好準備補考';
+    return p >= 80 ? '很硬，但還有機會，衝一波！' : p >= 60 ? '拚一下就過了，今天就開始讀' : p >= 40 ? '離及格不遠了，這次好好讀完' : '穩住就會過，別在最後翻車';
   }
   function goalBox(cls, name, n) {
     return '<div class="t ' + cls + '"><div class="k">' + name + '</div>' + (n <= 0 ? '<div class="v w">已經夠了</div><div class="s">照常考完，不要缺考</div>' :
@@ -952,11 +960,12 @@ html.dr-lock,html.dr-lock body{overflow:hidden}
       '<div class="sub">' + md(g.from) + (g.to !== g.from ? '、' + md(g.to) : '') + '・選擇加作文滿分 100</div>';
     if (g.p == null) return h + '<div class="tip">' + (g.wait ? esc(g.wait.join('、')) + '的成績登好後，這裡會顯示要考幾分。' : '老師確認資料後開放。') + '</div></div>';
     if (mask) return h + '</div>';
-    if (Math.min(g.p, g.m == null ? 101 : g.m) > 100) h += '<div class="bye"><b>這科下次加油，先去讀別科</b><span>這次考 100 分，學期總成績也不夠' + (g.m == null ? '及格' : '補考') + '</span></div>';
+    if (Math.min(g.p, g.m == null ? 101 : g.m) > 100) h += '<div class="bye"><b>' + goalSay(g) + '</b><span>這次考 100 分，學期總成績也不夠' + (g.m == null ? '及格' : '補考') + '</span></div>';
     else {
       if (goalX == null) goalX = g.p > 0 && g.p <= 100 ? g.p : g.m > 0 && g.m <= 100 ? g.m : 60;
       var r = goalOf(g, goalX), b = Math.min(100, g.p), a = g.m == null ? b : Math.min(b, g.m);
-      h += '<div class="two' + (g.m == null || g.p <= 0 ? ' one' : '') + '">' + goalBox('p', '要及格', g.p) + (g.m == null || g.p <= 0 ? '' : goalBox('m', '要能補考', g.m)) + '</div>' +
+      h += (g.p <= 0 ? '<div class="bye"><b>' + goalSay(g) + '</b><span>及格已經夠了，段考照常去考就好</span></div>' :
+        '<div class="say">' + goalSay(g) + '</div><div class="two' + (g.m == null ? ' one' : '') + '">' + goalBox('p', '要及格', g.p) + (g.m == null ? '' : goalBox('m', '要能補考', g.m)) + '</div>') +
         '<div class="try"><div class="q"><span>拉拉看：如果我考</span><b id="goal-x">' + goalX + ' 分</b></div><div class="rail"><div class="bg">' +
         '<i style="width:' + a + '%;background:var(--red);opacity:.45"></i><i style="width:' + (b - a) + '%;background:var(--gold);opacity:.7"></i><i style="width:' + (100 - b) + '%;background:var(--ok);opacity:.7"></i></div>' +
         '<input id="goal-r" type="range" min="0" max="100" value="' + goalX + '" aria-label="第三次段考分數"></div>' +
